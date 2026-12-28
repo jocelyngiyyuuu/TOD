@@ -228,7 +228,7 @@ def tool_read_file(
         if is_sensitive_path(file_path):
             return (
                 "File được nhận diện là dữ liệu bí mật/đăng nhập. "
-                "Jarvis chỉ dùng metadata để đánh giá và không gửi nội dung "
+                "TOD chỉ dùng metadata để đánh giá và không gửi nội dung "
                 "file này cho mô hình AI. Không nên xóa nếu chưa có bản sao lưu."
             )
 
@@ -345,7 +345,7 @@ def tool_analyze_file(path: str) -> str:
             importance = "Rất quan trọng: có thể chứa thông tin đăng nhập hoặc khóa."
             advice = "Không nên xóa nếu chưa biết rõ tác dụng và chưa sao lưu."
         elif project_file:
-            importance = "Có thể là thành phần của dự án Jarvis."
+            importance = "Có thể là thành phần của dự án TOD."
             advice = "Không nên xóa thủ công trước khi kiểm tra Git và nơi file được sử dụng."
         elif cache_file:
             importance = "Có vẻ là dữ liệu cache; ứng dụng thường có thể tạo lại."
@@ -364,7 +364,7 @@ def tool_analyze_file(path: str) -> str:
             f"Sửa lần cuối: {datetime.fromtimestamp(stat_result.st_mtime).isoformat(timespec='seconds')}",
             f"Đánh giá: {importance}",
             f"Khuyến nghị: {advice}",
-            "Jarvis không xóa file; quyết định cuối cùng do người dùng thực hiện.",
+            "TOD không xóa file; quyết định cuối cùng do người dùng thực hiện.",
         ]
 
         if sensitive:
@@ -589,7 +589,7 @@ async def execute_tool(
 # ============================================================
 
 SYSTEM_PROMPT = f"""
-Bạn là trợ lý kiểm kê file chỉ đọc của Jarvis.
+Bạn là trợ lý kiểm kê file chỉ đọc của TOD.
 
 Project root:
 
@@ -620,7 +620,7 @@ QUY TẮC:
 
 5. Không được chạy command, sudo, Python hoặc Git tùy ý.
 
-6. Người dùng sẽ tự xóa thủ công. Jarvis chỉ đưa ra phân tích và khuyến nghị.
+6. Người dùng sẽ tự xóa thủ công. TOD chỉ đưa ra phân tích và khuyến nghị.
 
 7. Nếu yêu cầu nguy hiểm hoặc không chắc chắn,
     hãy hỏi người dùng trước.
@@ -814,7 +814,7 @@ async def on_ready():
     )
 
     print(
-        f"✅ Jarvis root: "
+        f"✅ TOD root: "
         f"{PROJECT_ROOT}",
         flush=True,
     )
@@ -940,7 +940,7 @@ async def on_message(
 def main() -> None:
     validate_config()
     print(
-        "🚀 Đang khởi động Jarvis AI...",
+        "🚀 Đang khởi động TOD AI...",
         flush=True,
     )
     client.run(DISCORD_TOKEN)

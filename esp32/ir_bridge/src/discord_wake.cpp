@@ -188,9 +188,10 @@ void readCommands(cJSON *messages, const String &owner, const String &channel,
     if (id>scheduleId && parseWake(command.c_str(),seconds)!=Operation::Ignore) {
       scheduleId=id; action=command; actionTime=created;
     }
-    if (id > powerId && (command == "bật" || command == "tắt")) {
+    const bool wakeNow = command == "bật" || command == "bật pc";
+    if (id > powerId && (wakeNow || command == "tắt")) {
       powerId = id;
-      wake = command == "bật";
+      wake = wakeNow;
     }
   }
   devices.commit();
@@ -322,7 +323,7 @@ void listen(void *) {
           default: notice = "Mức đặt phải từ 16 đến 32°C. Không thay đổi nhiệt độ."; break;
         }
         if (sentAc.repeatOnce)
-          notice += " Đã phát IR 2 lần. Chưa xác nhận máy lạnh đã nhận.";
+          notice += " Đã phát IR 2 lần.";
         postNotice(channel, token, notice);
       }
       if(ringing.load() && !event) break;

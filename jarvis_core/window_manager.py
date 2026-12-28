@@ -280,7 +280,7 @@ class FileWindowManager:
             or current_start_time != tracked.get("start_time")
         ):
             clear()
-            return False, f"Không còn xác minh được đúng cửa sổ {kind_label} do Jarvis mở."
+            return False, f"Không còn xác minh được đúng cửa sổ {kind_label} do TOD mở."
         try:
             result = subprocess.run(
                 ["wmctrl", "-ic", tracked["id"]], stdout=subprocess.DEVNULL,
@@ -311,7 +311,7 @@ class FileWindowManager:
             "system-monitor": "System Monitor",
         }.get(kind, kind)
         if tracked is None:
-            return False, f"Không có cửa sổ {kind_label} nào do Jarvis theo dõi."
+            return False, f"Không có cửa sổ {kind_label} nào do TOD theo dõi."
 
         return self._close_identity(
             tracked, kind_label, lambda: self.last_windows.__setitem__(kind, None)
@@ -321,7 +321,7 @@ class FileWindowManager:
         canonical = str(Path(path).resolve())
         tracked = self.path_windows.get(canonical)
         if tracked is None:
-            return False, f"Không có cửa sổ thư mục {canonical} nào do Jarvis theo dõi."
+            return False, f"Không có cửa sổ thư mục {canonical} nào do TOD theo dõi."
         def clear():
             self.path_windows.pop(canonical, None)
             if self.last_windows.get("folder") is tracked:
@@ -353,7 +353,7 @@ class FileWindowManager:
                 seen.add(key)
                 identities.append(identity)
         if not identities:
-            return False, "Không có cửa sổ File Manager nào do Jarvis theo dõi."
+            return False, "Không có cửa sổ File Manager nào do TOD theo dõi."
 
         closed = 0
         failed = 0
@@ -374,7 +374,7 @@ class FileWindowManager:
                 f"Đã đóng {closed} cửa sổ File Manager; "
                 f"{failed} cửa sổ không còn xác minh được chính xác."
             )
-        return True, f"Đã đóng {closed} cửa sổ File Manager do Jarvis mở."
+        return True, f"Đã đóng {closed} cửa sổ File Manager do TOD mở."
 
     def window_ids_for_pid_ancestry(self, pid):
         """Return hosting windows, or None when preservation cannot be proven."""
@@ -499,14 +499,14 @@ class FileWindowManager:
         process = self.processes.get(kind)
         if process is None or process.poll() is not None:
             self.processes.pop(kind, None)
-            return False, f"Không có {app_name} nào do Jarvis theo dõi."
+            return False, f"Không có {app_name} nào do TOD theo dõi."
         try:
             process.terminate()
             process.wait(timeout=5)
         except (OSError, subprocess.SubprocessError):
-            return False, f"Không thể đóng riêng {app_name} do Jarvis mở."
+            return False, f"Không thể đóng riêng {app_name} do TOD mở."
         self.processes.pop(kind, None)
-        return True, f"Đã đóng {app_name} do Jarvis mở."
+        return True, f"Đã đóng {app_name} do TOD mở."
 
 
 def chrome_profile_from_close_command(command):
@@ -796,7 +796,7 @@ class ChromeWindowManager(FileWindowManager):
     def close_site_window(self, profile, site_key, site_name):
         identity = self.site_windows.get((profile, site_key))
         if not identity:
-            return False, f"Không có cửa sổ {site_name} nào do Jarvis theo dõi."
+            return False, f"Không có cửa sổ {site_name} nào do TOD theo dõi."
         if isinstance(identity, str):
             window_id = identity
             expected_class = "chrome"
@@ -832,7 +832,7 @@ class ChromeWindowManager(FileWindowManager):
             or not self._process_has_profile(current_pid, profile)
         ):
             self.site_windows.pop((profile, site_key), None)
-            return False, f"Không còn xác minh được đúng cửa sổ {site_name} do Jarvis mở."
+            return False, f"Không còn xác minh được đúng cửa sổ {site_name} do TOD mở."
         try:
             result = subprocess.run(
                 ["wmctrl", "-ic", window_id],
@@ -870,7 +870,7 @@ class ChromeWindowManager(FileWindowManager):
     def close_profile(self, profile, profile_name):
         tracked = self.profile_windows.get(profile, [])
         if not tracked:
-            return False, f"Không có cửa sổ Chrome {profile_name} nào do Jarvis theo dõi."
+            return False, f"Không có cửa sổ Chrome {profile_name} nào do TOD theo dõi."
 
         windows = self._verified_windows()
         if windows is None:
@@ -950,13 +950,13 @@ class ChromeWindowManager(FileWindowManager):
             key: value for key, value in self.site_windows.items()
             if key[0] != profile
         }
-        return True, f"Đã đóng {len(closable)} cửa sổ Chrome {profile_name} do Jarvis mở."
+        return True, f"Đã đóng {len(closable)} cửa sổ Chrome {profile_name} do TOD mở."
 
     def close_all_tracked(self):
         """Close every revalidated normal-Chrome window tracked by Jarvis."""
         profiles = list(self.profile_windows)
         if not profiles:
-            return False, "Không có cửa sổ Chrome thường nào do Jarvis theo dõi."
+            return False, "Không có cửa sổ Chrome thường nào do TOD theo dõi."
         closed_profiles = 0
         failures = []
         for profile in profiles:
@@ -967,7 +967,7 @@ class ChromeWindowManager(FileWindowManager):
                 failures.append(detail)
         if failures:
             return False, "; ".join(failures)
-        return True, f"Đã đóng Chrome ở {closed_profiles} profile do Jarvis theo dõi."
+        return True, f"Đã đóng Chrome ở {closed_profiles} profile do TOD theo dõi."
 
     def clear(self):
         self.profile_windows.clear()

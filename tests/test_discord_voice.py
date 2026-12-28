@@ -134,7 +134,7 @@ class DiscordVoiceChannelCommandTests(unittest.IsolatedAsyncioTestCase):
         send_esp.assert_called_once_with(["CMD AC_B", "CMD DEVICE_ON"])
         wake.assert_called_once_with()
         discord_tts.assert_awaited_once_with(
-            "Jarvis đã bật tất cả thiết bị.", channel
+            "TOD đã bật tất cả thiết bị.", channel
         )
 
     async def test_spoken_fan_on_uses_speed_three_and_swing_command(self):
@@ -156,7 +156,7 @@ class DiscordVoiceChannelCommandTests(unittest.IsolatedAsyncioTestCase):
             )
         send_esp.assert_called_once_with(["CMD DEVICE_ON"])
         discord_tts.assert_awaited_once_with(
-            "Jarvis đã bật quạt ở mức ba và bật lắc.", channel
+            "TOD đã bật quạt ở mức ba và bật lắc.", channel
         )
 
     async def test_shared_router_handles_fan_on_before_local_ai(self):
@@ -178,7 +178,7 @@ class DiscordVoiceChannelCommandTests(unittest.IsolatedAsyncioTestCase):
         local_ai.assert_not_called()
         self.assertEqual(
             jarvis.last_command_response,
-            "✅ Jarvis đã bật quạt ở mức ba và bật lắc.",
+            "✅ TOD đã bật quạt ở mức ba và bật lắc.",
         )
 
     async def test_general_spoken_command_uses_shared_chat_router(self):
@@ -312,7 +312,7 @@ class DiscordVoiceChannelCommandTests(unittest.IsolatedAsyncioTestCase):
             )
 
         message.reply.assert_awaited_once_with(
-            "🗣️ Jarvis nghe: **mở youtube cá nhân**",
+            "🗣️ TOD nghe: **mở youtube cá nhân**",
             mention_author=False,
         )
         handle.assert_awaited_once_with(

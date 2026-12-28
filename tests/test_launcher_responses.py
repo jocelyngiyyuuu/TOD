@@ -14,7 +14,7 @@ class LauncherResponseTests(unittest.IsolatedAsyncioTestCase):
     def assert_specific_response(self):
         self.assertTrue(jarvis.last_command_response)
         self.assertNotEqual(
-            jarvis.last_command_response, "✅ Jarvis đã xử lý lệnh."
+            jarvis.last_command_response, "✅ TOD đã xử lý lệnh."
         )
 
     def test_google_search_success_sets_specific_response(self):

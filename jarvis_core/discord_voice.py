@@ -46,7 +46,7 @@ def _start_shared_whisper_worker():
         process.terminate()
         return None
     _WHISPER_PROCESS = process
-    print("Jarvis: DISCORD_VOICE Whisper đã sẵn sàng.", flush=True)
+    print("TOD: DISCORD_VOICE Whisper đã sẵn sàng.", flush=True)
     return process
 
 
@@ -495,7 +495,7 @@ class DiscordVoiceCommandSink(voice_recv.AudioSink):
         if not getattr(self, "received_first_packet", False):
             self.received_first_packet = True
             print(
-                f"Jarvis: DISCORD_VOICE PCM bắt đầu owner={self.owner_id}",
+                f"TOD: DISCORD_VOICE PCM bắt đầu owner={self.owner_id}",
                 flush=True,
             )
         max_bytes = (
@@ -598,7 +598,7 @@ class DiscordVoiceCommandSink(voice_recv.AudioSink):
                 f"no_speech={float(result.get('no_speech_probability', 1)):.2f}"
             )
         print(
-            f"Jarvis: DISCORD_VOICE heard={heard or '<empty>'} "
+            f"TOD: DISCORD_VOICE heard={heard or '<empty>'} "
             f"engine={engine} accepted={int(command is not None)} "
             f"command={command or '<none>'} "
             f"confidence=[{confidence_log}]",
@@ -621,7 +621,7 @@ class DiscordVoiceCommandSink(voice_recv.AudioSink):
                     done.result()
                 except Exception as error:
                     print(
-                        "Jarvis: DISCORD_VOICE heard callback lỗi: "
+                        "TOD: DISCORD_VOICE heard callback lỗi: "
                         f"{type(error).__name__}: {error}",
                         flush=True,
                     )
@@ -638,7 +638,7 @@ class DiscordVoiceCommandSink(voice_recv.AudioSink):
                 done.result()
             except Exception as error:
                 print(
-                    "Jarvis: DISCORD_VOICE callback lỗi: "
+                    "TOD: DISCORD_VOICE callback lỗi: "
                     f"{type(error).__name__}: {error}",
                     flush=True,
                 )
@@ -674,10 +674,10 @@ def start_discord_voice_listening(
 
     def listener_finished(error):
         if error is None:
-            print("Jarvis: DISCORD_VOICE listener đã dừng.", flush=True)
+            print("TOD: DISCORD_VOICE listener đã dừng.", flush=True)
         else:
             print(
-                "Jarvis: DISCORD_VOICE listener lỗi: "
+                "TOD: DISCORD_VOICE listener lỗi: "
                 f"{type(error).__name__}: {error}",
                 flush=True,
             )

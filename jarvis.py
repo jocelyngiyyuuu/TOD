@@ -35,6 +35,7 @@ from jarvis_core.codex_terminal import (
     parse_codex_request, parse_codex_control, CodexSession, cleanup_codex_screenshots,
 )
 from jarvis_core.ipc_commands import CommandServer
+from jarvis_core.instagram_watch import InstagramWatch, monitor_instagram
 from jarvis_core.gmail_digest import digest_loop, handle_digest_command
 from jarvis_core.help_catalog import (
     HELP_CATEGORIES,
@@ -90,6 +91,7 @@ load_dotenv()
 
 from jarvis_core.wake_alarm import WakeAlarm, esp_command, STOP as ALARM_STOP
 wake_alarm = WakeAlarm()
+instagram_watch = InstagramWatch()
 discord_client = None
 discord_notification_channel_id = None
 discord_command_lock = asyncio.Lock()
@@ -295,7 +297,7 @@ def start_tts_worker():
         return False
 
     try:
-        print("Jarvis: Đang khởi động TTS worker...")
+        print("TOD: Đang khởi động TTS worker...")
 
         worker_environment = os.environ.copy()
         worker_environment["HF_HUB_OFFLINE"] = "1"
@@ -409,7 +411,7 @@ def speak(text, *, play_local=True):
 def jarvis_say(text, *, show=True):
     """In ra Terminal (nếu cần) và phát cùng nội dung bằng TTS."""
     if show:
-        print(f"Jarvis: {text}")
+        print(f"TOD: {text}")
     speak(text)
 
 
@@ -441,18 +443,18 @@ def normalize_voice_command(command):
 
 async def announce_voice_ready(_trigger):
     """Use Jarvis' own TTS voice instead of an ambiguous notification sound."""
-    speak("Jarvis đang nghe.")
+    speak("TOD đang nghe.")
     # Start capture immediately so a second double clap can cancel even while
     # this acknowledgement is playing. capture_command() ignores TTS for STT.
     await asyncio.sleep(0.1)
 
 
 async def announce_voice_cancelled():
-    speak("Jarvis đã tắt chế độ nghe.")
+    speak("TOD đã tắt chế độ nghe.")
 
 
 async def announce_voice_unrecognized():
-    speak("Jarvis chưa nghe rõ, vui lòng thử lại.")
+    speak("TOD chưa nghe rõ, vui lòng thử lại.")
 
 
 async def handle_screen_wake_trigger(_trigger):
@@ -467,11 +469,11 @@ async def handle_screen_wake_trigger(_trigger):
     success = wake_screen()
     engine.disarm_screen_wake()
     if success:
-        print("Jarvis: Đã bật màn hình bằng cử chỉ âm thanh.", flush=True)
-        speak("Jarvis đã bật màn hình.")
+        print("TOD: Đã bật màn hình bằng cử chỉ âm thanh.", flush=True)
+        speak("TOD đã bật màn hình.")
     else:
-        print("Jarvis: Không thể bật màn hình bằng cử chỉ âm thanh.", flush=True)
-        speak("Jarvis không thể bật màn hình.")
+        print("TOD: Không thể bật màn hình bằng cử chỉ âm thanh.", flush=True)
+        speak("TOD không thể bật màn hình.")
     return True
 
 
@@ -483,19 +485,19 @@ async def handle_device_clap_trigger(trigger):
         try:
             packet_count = await asyncio.to_thread(send_reliable_wake_on_lan)
             print(
-                "Jarvis: Hai tiếng vỗ đã gửi "
+                "TOD: Hai tiếng vỗ đã gửi "
                 f"{packet_count} gói Wake-on-LAN cho PC.",
                 flush=True,
             )
         except (OSError, ValueError) as error:
-            print(f"Jarvis: Không thể bật PC bằng tiếng vỗ: {error}", flush=True)
+            print(f"TOD: Không thể bật PC bằng tiếng vỗ: {error}", flush=True)
         return True
     if trigger == "single_clap":
         try:
             await asyncio.to_thread(shutdown_remote_pc)
-            print("Jarvis: Một tiếng vỗ đã gửi lệnh tắt PC.", flush=True)
+            print("TOD: Một tiếng vỗ đã gửi lệnh tắt PC.", flush=True)
         except (OSError, ValueError) as error:
-            print(f"Jarvis: Không thể tắt PC bằng tiếng vỗ: {error}", flush=True)
+            print(f"TOD: Không thể tắt PC bằng tiếng vỗ: {error}", flush=True)
         return True
     return False
 
@@ -507,7 +509,7 @@ async def handle_exact_voice_device_command(command):
     """Control the fan and PC only for one of two exact spoken phrases."""
     normalized = str(command).strip().casefold()
     if normalized not in VOICE_DEVICE_COMMANDS or voice_trigger_engine is None:
-        print("Jarvis: Đã bỏ qua câu nói không nằm trong danh sách cho phép.", flush=True)
+        print("TOD: Đã bỏ qua câu nói không nằm trong danh sách cho phép.", flush=True)
         return False
 
     errors = []
@@ -521,7 +523,7 @@ async def handle_exact_voice_device_command(command):
             errors.append(f"quạt: {error}")
         try:
             packets = await asyncio.to_thread(send_reliable_wake_on_lan)
-            print(f"Jarvis: Đã gửi {packets} gói Wake-on-LAN.", flush=True)
+            print(f"TOD: Đã gửi {packets} gói Wake-on-LAN.", flush=True)
         except (OSError, ValueError) as error:
             errors.append(f"PC: {error}")
     else:
@@ -538,15 +540,15 @@ async def handle_exact_voice_device_command(command):
             errors.append(f"PC: {error}")
 
     if errors:
-        print("Jarvis: Lệnh thiết bị chưa hoàn tất: " + "; ".join(errors), flush=True)
+        print("TOD: Lệnh thiết bị chưa hoàn tất: " + "; ".join(errors), flush=True)
         return False
-    print(f"Jarvis: Đã thực hiện chính xác lệnh '{normalized}'.", flush=True)
+    print(f"TOD: Đã thực hiện chính xác lệnh '{normalized}'.", flush=True)
 
 
 def voice_unavailable_message():
     reasons = []
     if not VOICE_TRIGGER_ENABLED:
-        reasons.append("Cảm biến giọng nói đang tắt trong cấu hình Jarvis.")
+        reasons.append("Cảm biến giọng nói đang tắt trong cấu hình TOD.")
     if VOICE_AUDIO_FROM_ESP32 and not Path(VOICE_TRIGGER_SERIAL_PORT).exists():
         reasons.append("Ubuntu chưa thấy ESP32 qua USB. Micro INMP441 cần cáp USB dữ liệu.")
     return "ℹ️ " + (" ".join(reasons) or "Cảm biến chưa hoạt động. Hãy kiểm tra micro và model giọng nói.")
@@ -581,15 +583,15 @@ async def handle_esp32_device_command(command):
     actions = {
         "bat quat": (
             ["CMD DEVICE_ON"],
-            "Jarvis đã bật quạt ở mức ba và bật lắc.",
+            "TOD đã bật quạt ở mức ba và bật lắc.",
         ),
         "mo quat": (
             ["CMD DEVICE_ON"],
-            "Jarvis đã bật quạt ở mức ba và bật lắc.",
+            "TOD đã bật quạt ở mức ba và bật lắc.",
         ),
-        "tat quat": (["CMD DEVICE_OFF"], "Jarvis đã tắt quạt."),
-        "bat may lanh": ([ESP32_AC_ON_COMMAND], "Jarvis đã bật máy lạnh."),
-        "tat may lanh": ([ESP32_AC_OFF_COMMAND], "Jarvis đã tắt máy lạnh."),
+        "tat quat": (["CMD DEVICE_OFF"], "TOD đã tắt quạt."),
+        "bat may lanh": ([ESP32_AC_ON_COMMAND], "TOD đã bật máy lạnh."),
+        "tat may lanh": ([ESP32_AC_OFF_COMMAND], "TOD đã tắt máy lạnh."),
     }
     action = actions.get(normalized)
     if action is None:
@@ -604,15 +606,15 @@ async def handle_esp32_device_command(command):
                        "hoặc máy lạnh, hãy nối ESP32 bằng cáp USB dữ liệu. "
                        "Lệnh hẹn bật máy dùng Wi-Fi riêng.")
         else:
-            message = f"❌ Jarvis chưa thể điều khiển ESP32: {error}"
-        print(f"Jarvis: {message}", flush=True)
+            message = f"❌ TOD chưa thể điều khiển ESP32: {error}"
+        print(f"TOD: {message}", flush=True)
         set_command_response(
             message,
-            spoken_message="Jarvis chưa thể điều khiển thiết bị.",
+            spoken_message="TOD chưa thể điều khiển thiết bị.",
         )
         return True
 
-    print(f"Jarvis: {success_message}", flush=True)
+    print(f"TOD: {success_message}", flush=True)
     set_command_response(f"✅ {success_message}", spoken_message=success_message)
     return True
 
@@ -665,7 +667,7 @@ async def handle_discord_spoken_device_command(command, response_channel):
             try:
                 packets = await asyncio.to_thread(send_reliable_wake_on_lan)
                 print(
-                    f"Jarvis: Discord voice đã gửi {packets} gói WOL.",
+                    f"TOD: Discord voice đã gửi {packets} gói WOL.",
                     flush=True,
                 )
             except (OSError, ValueError) as error:
@@ -680,18 +682,18 @@ async def handle_discord_spoken_device_command(command, response_channel):
         failure_response = "⚠️ Lệnh chưa hoàn tất: " + "; ".join(errors)
         await response_channel.send(failure_response)
         await speak_on_ubuntu_and_discord(
-            "Jarvis chưa thể thực hiện xong lệnh.", response_channel
+            "TOD chưa thể thực hiện xong lệnh.", response_channel
         )
         return False
     completion_messages = {
-        "bật thiết bị": "Jarvis đã bật tất cả thiết bị.",
-        "tắt thiết bị": "Jarvis đã tắt tất cả thiết bị.",
-        "bật máy lạnh": "Jarvis đã bật máy lạnh.",
-        "tắt máy lạnh": "Jarvis đã tắt máy lạnh.",
-        "bật quạt": "Jarvis đã bật quạt ở mức ba và bật lắc.",
-        "tắt quạt": "Jarvis đã tắt quạt.",
-        "bật pc": "Jarvis đã gửi lệnh bật PC.",
-        "tắt pc": "Jarvis đã gửi lệnh tắt PC an toàn.",
+        "bật thiết bị": "TOD đã bật tất cả thiết bị.",
+        "tắt thiết bị": "TOD đã tắt tất cả thiết bị.",
+        "bật máy lạnh": "TOD đã bật máy lạnh.",
+        "tắt máy lạnh": "TOD đã tắt máy lạnh.",
+        "bật quạt": "TOD đã bật quạt ở mức ba và bật lắc.",
+        "tắt quạt": "TOD đã tắt quạt.",
+        "bật pc": "TOD đã gửi lệnh bật PC.",
+        "tắt pc": "TOD đã gửi lệnh tắt PC an toàn.",
     }
     completion_response = completion_messages[normalized]
     await response_channel.send(
@@ -730,7 +732,7 @@ async def handle_discord_spoken_command(command, response_channel, owner_id=None
         CORE.security.audit(
             "discord_voice", command, risk, "forbidden", owner_id, channel_id
         )
-        response = "⛔ Jarvis từ chối đọc bí mật hoặc xóa vĩnh viễn qua Discord."
+        response = "⛔ TOD từ chối đọc bí mật hoặc xóa vĩnh viễn qua Discord."
         await response_channel.send(response)
         await speak_on_ubuntu_and_discord(response, response_channel)
         return False
@@ -769,14 +771,14 @@ async def handle_discord_spoken_command(command, response_channel, owner_id=None
     if normalized in {
         "thoát", "thoat", "exit", "quit", "bye", "tạm biệt", "tam biet",
     }:
-        response = "🔒 Không thể thoát Jarvis bằng giọng nói từ Discord."
+        response = "🔒 Không thể thoát TOD bằng giọng nói từ Discord."
         await response_channel.send(response)
         await speak_on_ubuntu_and_discord(response, response_channel)
         return False
     if _discord_command_needs_profile(command):
         response = (
             "Lệnh này cần nói rõ Chrome profile, ví dụ: "
-            "Jarvis mở YouTube cá nhân."
+            "TOD mở YouTube cá nhân."
         )
         await response_channel.send(response)
         await speak_on_ubuntu_and_discord(response, response_channel)
@@ -796,7 +798,7 @@ async def handle_discord_spoken_command(command, response_channel, owner_id=None
             last_spoken_response = None
             last_response_attachment = None
             await route_command(command, source="discord")
-            response = last_command_response or "✅ Jarvis đã xử lý lệnh."
+            response = last_command_response or "✅ TOD đã xử lý lệnh."
         response = redact_sensitive(response)
         if risk != "sensitive":
             CORE.conversation.add("discord_voice", "assistant", response)
@@ -832,11 +834,11 @@ async def handle_discord_spoken_command(command, response_channel, owner_id=None
         return True
     except Exception as error:
         print(
-            "Jarvis: Lỗi Discord voice command: "
+            "TOD: Lỗi Discord voice command: "
             f"{type(error).__name__}: {error}",
             flush=True,
         )
-        response = "❌ Jarvis gặp lỗi khi xử lý lệnh giọng nói."
+        response = "❌ TOD gặp lỗi khi xử lý lệnh giọng nói."
         await response_channel.send(response)
         await speak_on_ubuntu_and_discord(response, response_channel)
         return False
@@ -882,25 +884,25 @@ async def handle_discord_chat_voice_message(message):
         command = match_whisper_chat_command(result)
     except (OSError, ValueError) as error:
         print(
-            "Jarvis: Discord chat voice message lỗi: "
+            "TOD: Discord chat voice message lỗi: "
             f"{type(error).__name__}: {error}",
             flush=True,
         )
         await message.reply(
-            "❌ Jarvis không đọc được tin nhắn thoại này.",
+            "❌ TOD không đọc được tin nhắn thoại này.",
             mention_author=False,
         )
         return True
     heard = str((result or {}).get("text", "")).strip()
     if command is None:
-        detail = f" Jarvis nghe được: `{heard}`" if heard else ""
+        detail = f" TOD nghe được: `{heard}`" if heard else ""
         await message.reply(
-            "🤔 Jarvis chưa nhận ra lệnh rõ ràng." + detail,
+            "🤔 TOD chưa nhận ra lệnh rõ ràng." + detail,
             mention_author=False,
         )
         return True
     await message.reply(
-        f"🗣️ Jarvis nghe: **{command}**",
+        f"🗣️ TOD nghe: **{command}**",
         mention_author=False,
     )
     await handle_discord_spoken_command(
@@ -915,11 +917,11 @@ async def handle_discord_voice_heard(heard, accepted_command, response_channel):
     if not cleaned:
         return False
     displayed = (
-        f"Jarvis {accepted_command}" if accepted_command else cleaned
+        f"TOD {accepted_command}" if accepted_command else cleaned
     )
     suffix = "" if accepted_command else " — chưa thực hiện lệnh"
     await response_channel.send(
-        f"🗣️ Jarvis nghe: **{displayed}**{suffix}"
+        f"🗣️ TOD nghe: **{displayed}**{suffix}"
     )
     await speak_on_ubuntu_and_discord(
         f"Bạn vừa nói {displayed}.", response_channel
@@ -959,7 +961,7 @@ async def _speak_on_discord_locked(
         except OSError:
             pass
     if not generated:
-        print("Jarvis: Discord TTS chờ file WAV quá thời gian.", flush=True)
+        print("TOD: Discord TTS chờ file WAV quá thời gian.", flush=True)
         return False
 
     voice_client = getattr(
@@ -996,7 +998,7 @@ async def _speak_on_discord_locked(
                 pass
             if error is not None:
                 print(
-                    "Jarvis: Discord TTS playback lỗi: "
+                    "TOD: Discord TTS playback lỗi: "
                     f"{type(error).__name__}: {error}",
                     flush=True,
                 )
@@ -1004,7 +1006,7 @@ async def _speak_on_discord_locked(
 
         voice_client.play(source, after=playback_finished)
         print(
-            f"Jarvis: Discord TTS bắt đầu phát: {text}",
+            f"TOD: Discord TTS bắt đầu phát: {text}",
             flush=True,
         )
         if wait_for_playback:
@@ -1012,7 +1014,7 @@ async def _speak_on_discord_locked(
                 await asyncio.wait_for(playback_done.wait(), timeout=35)
             except asyncio.TimeoutError:
                 print(
-                    "Jarvis: Discord TTS phát quá thời gian chờ.",
+                    "TOD: Discord TTS phát quá thời gian chờ.",
                     flush=True,
                 )
                 return False
@@ -1037,7 +1039,7 @@ async def handle_voice_command(command, trigger):
     if risk != "normal":
         message = (
             "⚠️ Lệnh giọng nói này cần xác nhận. "
-            "Hãy thực hiện bằng ứng dụng Jarvis hoặc Discord."
+            "Hãy thực hiện bằng ứng dụng TOD hoặc Discord."
         )
         set_command_response(message)
         speak(message)
@@ -1047,7 +1049,7 @@ async def handle_voice_command(command, trigger):
     async with discord_command_lock:
         last_command_response = None
         await route_command(command, source="voice")
-        response = last_command_response or "✅ Jarvis đã xử lý lệnh giọng nói."
+        response = last_command_response or "✅ TOD đã xử lý lệnh giọng nói."
     CORE.conversation.add("voice", "assistant", response)
     speak_last_response()
     return True
@@ -1073,10 +1075,10 @@ async def start_ipc_server():
             _handle_ipc_client, path=str(IPC_SOCKET_PATH)
         )
         IPC_SOCKET_PATH.chmod(0o600)
-        print(f"Jarvis: GTK IPC sẵn sàng tại {IPC_SOCKET_PATH}")
+        print(f"TOD: GTK IPC sẵn sàng tại {IPC_SOCKET_PATH}")
     except OSError as error:
         ipc_server = None
-        print(f"Jarvis: Không thể mở GTK IPC: {error}")
+        print(f"TOD: Không thể mở GTK IPC: {error}")
 
 
 async def stop_ipc_server():
@@ -1152,7 +1154,7 @@ def choose_chrome_profile(command=""):
             return STUDY_PROFILE, "Học / ChatGPT"
 
     print()
-    print("Jarvis: Bạn muốn dùng Chrome nào?")
+    print("TOD: Bạn muốn dùng Chrome nào?")
     print()
     print("1. Cá nhân")
     print("2. Học / ChatGPT")
@@ -1166,7 +1168,7 @@ def choose_chrome_profile(command=""):
     if choice == "2":
         return STUDY_PROFILE, "Học / ChatGPT"
 
-    print("Jarvis: Lựa chọn không hợp lệ.")
+    print("TOD: Lựa chọn không hợp lệ.")
     return None, None
 
 
@@ -1752,7 +1754,7 @@ def handle_chrome_shortcut(command):
             f"ℹ️ Hãy nói rõ profile, ví dụ: `mở {target_text} học` "
             f"hoặc `mở {target_text} cá nhân`."
         )
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -1785,7 +1787,7 @@ def handle_chrome_shortcut(command):
             if opened is not False
             else f"❌ Không thể mở {site_name} lúc này."
         )
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return True
 
@@ -1819,7 +1821,7 @@ def handle_chrome_shortcut_close(command):
             f"hoặc `tắt {target_text} cá nhân`."
         )
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return True
     site_name, url = shortcut
     site_key = {
@@ -1837,7 +1839,7 @@ def handle_chrome_shortcut_close(command):
     icon = "✅" if success else "ℹ️"
     message = f"{icon} {detail}"
     set_command_response(message)
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     return True
 
 
@@ -2011,7 +2013,7 @@ async def extract_videos_from_page(session, page_id, limit=10):
                 const videoId = u.searchParams.get('v');
                 if (!videoId) continue;
 
-                // Giữ ngữ cảnh playlist/mix. Trước đây Jarvis chỉ giữ `v`,
+                // Giữ ngữ cảnh playlist/mix. Trước đây TOD chỉ giữ `v`,
                 // làm mất `list` và `index`, nên video kế tiếp ra ngoài playlist.
                 const target = new URL('/watch', location.origin);
                 target.searchParams.set('v', videoId);
@@ -2214,7 +2216,7 @@ def rotate_mcp_error_log(
         path.replace(Path(f"{path}.1"))
         return True
     except OSError as error:
-        print(f"Jarvis: Không thể xoay mcp_errors.log: {error}")
+        print(f"TOD: Không thể xoay mcp_errors.log: {error}")
         return False
 
 
@@ -2281,13 +2283,13 @@ async def get_mcp_session(*, background_url=None):
         await close_mcp_session()
 
     print()
-    print("Jarvis: Đang kết nối Chrome...")
+    print("TOD: Đang kết nối Chrome...")
 
     if not ensure_jarvis_chrome(background_url or "chrome://newtab/", background=True):
-        raise RuntimeError("Không khởi động được Chrome riêng của Jarvis.")
+        raise RuntimeError("Không khởi động được Chrome riêng của TOD.")
     browser_pid = _jarvis_debug_port_owner_pid()
     if browser_pid is None or not _process_has_jarvis_chrome_args(browser_pid):
-        raise RuntimeError("Không xác minh được Chrome riêng của Jarvis.")
+        raise RuntimeError("Không xác minh được Chrome riêng của TOD.")
 
     server = create_mcp_server()
 
@@ -2312,8 +2314,8 @@ async def get_mcp_session(*, background_url=None):
         mcp_browser_pid = browser_pid
         mcp_page_topology_changed = False
 
-        print("Jarvis: Đã kết nối Chrome.")
-        print("Jarvis: Kết nối này sẽ được giữ cho tới khi Jarvis thoát.")
+        print("TOD: Đã kết nối Chrome.")
+        print("TOD: Kết nối này sẽ được giữ cho tới khi TOD thoát.")
         return mcp_session
 
     except Exception:
@@ -2672,12 +2674,12 @@ async def mark_gmail_messages_read(messages, folder="inbox"):
 
 def _gmail_error_message(reason):
     if reason == "not_open":
-        return "ℹ️ Chưa có tab Gmail của Jarvis. Hãy dùng `mở gmail` trước."
+        return "ℹ️ Chưa có tab Gmail của TOD. Hãy dùng `mở gmail` trước."
     if reason == "login":
-        return "🔐 Gmail chưa đăng nhập. Hãy đăng nhập một lần trong cửa sổ Gmail của Jarvis."
+        return "🔐 Gmail chưa đăng nhập. Hãy đăng nhập một lần trong cửa sổ Gmail của TOD."
     if reason == "loading":
         return "⏳ Gmail chưa tải xong. Hãy chờ một chút rồi thử lại."
-    return "❌ Jarvis chưa thể đọc Gmail lúc này."
+    return "❌ TOD chưa thể đọc Gmail lúc này."
 
 
 def format_gmail_preview_summary(messages, limit=10):
@@ -2797,18 +2799,18 @@ async def summarize_gmail(*, unread_only=False, limit=10, folder="inbox", meanin
         mark_note = (
             f"\n\n✅ Đã đánh dấu {marked} thư vừa xử lý là đã đọc."
             if marked else
-            "\n\n⚠️ Chưa thể đánh dấu thư là đã đọc; Jarvis sẽ không tuyên bố đã làm việc này."
+            "\n\n⚠️ Chưa thể đánh dấu thư là đã đọc; TOD sẽ không tuyên bố đã làm việc này."
             if unread_count else ""
         )
         set_command_response(
             f"📧 **TÓM TẮT {label}**\n\n{summary}{mark_note}",
             spoken_message="Đã tóm tắt Gmail theo phạm vi yêu cầu.",
         )
-        print("Jarvis: Đã tóm tắt Gmail theo phạm vi yêu cầu.")
+        print("TOD: Đã tóm tắt Gmail theo phạm vi yêu cầu.")
         return True
     except Exception:
         set_command_response("❌ Không thể tóm tắt Gmail lúc này.")
-        print("Jarvis: Không thể tóm tắt Gmail lúc này.")
+        print("TOD: Không thể tóm tắt Gmail lúc này.")
         return True
 
 
@@ -2830,23 +2832,23 @@ async def close_managed_web_tab(site_key, site_name, url_needles):
             managed_cdp_targets.setdefault(site_key, set()).add(candidates[0])
             owned = {candidates[0]}
         else:
-            message = f"❌ Không còn xác minh được tab {site_name} nào do Jarvis mở."
+            message = f"❌ Không còn xác minh được tab {site_name} nào do TOD mở."
             set_command_response(message)
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             return False
     pages = _cdp_pages()
     if pages is None:
         message = f"❌ Không thể xác minh tab {site_name}; giữ ownership để thử lại."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return False
     current_ids = {page.get("id") for page in pages if page.get("id")}
     targets = owned & current_ids
     if not targets:
         managed_cdp_targets.setdefault(site_key, set()).clear()
-        message = f"ℹ️ Tab {site_name} do Jarvis mở đã được đóng trước đó."
+        message = f"ℹ️ Tab {site_name} do TOD mở đã được đóng trước đó."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return False
 
     # Chrome thường tự thoát khi đóng page cuối cùng, làm mất luôn endpoint
@@ -2865,10 +2867,10 @@ async def close_managed_web_tab(site_key, site_name, url_needles):
         except (OSError, UnicodeDecodeError, ValueError, json.JSONDecodeError):
             message = (
                 f"❌ Không thể tạo tab an toàn trước khi đóng {site_name}; "
-                "Jarvis giữ nguyên tab hiện tại."
+                "TOD giữ nguyên tab hiện tại."
             )
             set_command_response(message)
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             return False
 
     for target_id in targets:
@@ -2901,11 +2903,11 @@ async def close_managed_web_tab(site_key, site_name, url_needles):
     if failed:
         message = f"❌ Không thể đóng chính xác {len(failed)} tab {site_name}."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return False
     message = f"✅ Đã đóng {site_name}."
     set_command_response(message, spoken_message=message)
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     return True
 
 
@@ -3085,12 +3087,12 @@ async def summarize_zalo_work(max_chats=20, selected_date=None, group_query=None
             message,
             spoken_message="Đã tổng hợp nội dung Zalo theo phạm vi yêu cầu.",
         )
-        print("Jarvis: Đã tổng hợp nội dung Zalo theo phạm vi yêu cầu.")
+        print("TOD: Đã tổng hợp nội dung Zalo theo phạm vi yêu cầu.")
         return True
     except Exception:
         message = "❌ Không thể tổng hợp Zalo lúc này."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return True
 
 
@@ -3125,7 +3127,7 @@ async def read_youtube_videos(
                     await asyncio.sleep(retry_delay)
                     continue
 
-                print("Jarvis: Không tìm thấy tab YouTube.")
+                print("TOD: Không tìm thấy tab YouTube.")
                 set_command_response("❌ Không tìm thấy tab YouTube đang mở.")
                 return False
 
@@ -3148,14 +3150,14 @@ async def read_youtube_videos(
 
             if attempt < retries:
                 print(
-                    f"Jarvis: YouTube đang tải, thử lại "
+                    f"TOD: YouTube đang tải, thử lại "
                     f"({attempt}/{retries})..."
                 )
                 await asyncio.sleep(retry_delay)
 
         if not videos:
-            print("Jarvis: Trang YouTube đã mở nhưng chưa có danh sách video.")
-            print("Jarvis: Thử 'làm mới youtube' sau khi trang tải xong.")
+            print("TOD: Trang YouTube đã mở nhưng chưa có danh sách video.")
+            print("TOD: Thử 'làm mới youtube' sau khi trang tải xong.")
             set_command_response(
                 "⏳ YouTube đã mở nhưng chưa tải được danh sách video. "
                 "Hãy thử `làm mới youtube` sau ít phút."
@@ -3177,7 +3179,7 @@ async def read_youtube_videos(
 
         print()
         print("=" * 60)
-        print('Jarvis: Dùng "mở video 3" hoặc "mở video <tên>"')
+        print('TOD: Dùng "mở video 3" hoặc "mở video <tên>"')
         print("=" * 60)
 
         set_command_response(
@@ -3189,8 +3191,8 @@ async def read_youtube_videos(
         return True
 
     except Exception as error:
-        print("Jarvis: Không thể đọc YouTube qua Chrome DevTools.")
-        print(f"Jarvis: Chi tiết: {error}")
+        print("TOD: Không thể đọc YouTube qua Chrome DevTools.")
+        print(f"TOD: Chi tiết: {error}")
         set_command_response("❌ Không thể cập nhật danh sách YouTube lúc này.")
         return False
 
@@ -3214,7 +3216,7 @@ async def open_youtube(command):
     print()
 
     print(
-        f"Jarvis: Đang mở YouTube bằng "
+        f"TOD: Đang mở YouTube bằng "
         f"{profile_name}..."
     )
 
@@ -3224,7 +3226,7 @@ async def open_youtube(command):
     )
     if not opened:
         message = "❌ Không thể mở cửa sổ YouTube lúc này."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
@@ -3289,14 +3291,14 @@ async def refresh_youtube_videos():
     global youtube_videos
 
     print()
-    print("Jarvis: Đang làm mới danh sách YouTube...")
+    print("TOD: Đang làm mới danh sách YouTube...")
 
     try:
         session = await get_mcp_session()
         page_id, videos = await get_current_youtube_videos(session, limit=10)
 
         if not videos:
-            print("Jarvis: Không tìm thấy video trên tab YouTube hiện tại.")
+            print("TOD: Không tìm thấy video trên tab YouTube hiện tại.")
             message = (
                 "❌ Không tìm thấy tab YouTube đang mở."
                 if page_id is None
@@ -3318,7 +3320,7 @@ async def refresh_youtube_videos():
 
         print()
         print("=" * 60)
-        print('Jarvis: Có thể dùng "mở video 3" hoặc "mở video <tên>".')
+        print('TOD: Có thể dùng "mở video 3" hoặc "mở video <tên>".')
         print("=" * 60)
 
         set_command_response(
@@ -3330,8 +3332,8 @@ async def refresh_youtube_videos():
         return True
 
     except Exception as error:
-        print("Jarvis: Không thể làm mới danh sách YouTube.")
-        print(f"Jarvis: Chi tiết: {error}")
+        print("TOD: Không thể làm mới danh sách YouTube.")
+        print(f"TOD: Chi tiết: {error}")
         set_command_response("❌ Không thể cập nhật danh sách YouTube lúc này.")
         return False
 
@@ -3346,13 +3348,13 @@ async def open_video(number):
 
     if not youtube_videos:
         message = "ℹ️ Chưa có danh sách video. Hãy dùng `mở YouTube` trước."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
     if number < 1 or number > len(youtube_videos):
         message = "ℹ️ Số video không hợp lệ."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
@@ -3360,7 +3362,7 @@ async def open_video(number):
     selected_title = selected_video["title"]
 
     print()
-    print("Jarvis: Đang mở:")
+    print("TOD: Đang mở:")
     print(selected_title)
 
     try:
@@ -3369,14 +3371,14 @@ async def open_video(number):
 
         if not youtube_video_id(selected_url):
             message = "❌ Video chưa có URL hợp lệ. Hãy dùng `làm mới YouTube`."
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return False
 
         youtube_page_id = await find_youtube_page(session)
         if youtube_page_id is None:
             message = "❌ Không tìm thấy tab YouTube để mở video."
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return False
 
@@ -3402,13 +3404,13 @@ async def open_video(number):
             )
             return False
         message = f"▶️ Đã mở video: {selected_title}"
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
     except Exception:
         message = "❌ Không thể mở video YouTube lúc này."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
@@ -3418,12 +3420,12 @@ async def open_video_by_name(query):
 
     if not query:
         message = "ℹ️ Bạn chưa nhập tên video."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
     print()
-    print(f"Jarvis: Đang tìm video: {query}")
+    print(f"TOD: Đang tìm video: {query}")
 
     try:
         session = await get_mcp_session()
@@ -3433,7 +3435,7 @@ async def open_video_by_name(query):
 
         if not current_videos:
             message = "❌ Không đọc được video trên tab YouTube hiện tại."
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return False
 
@@ -3441,17 +3443,17 @@ async def open_video_by_name(query):
 
         if selected_video is None:
             message = "ℹ️ Không tìm thấy video phù hợp trên trang YouTube hiện tại."
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return False
 
-        print("Jarvis: Đã tìm thấy:")
+        print("TOD: Đã tìm thấy:")
         print(selected_video["title"])
 
         selected_url = selected_video.get("url")
         if not youtube_video_id(selected_url):
             message = "❌ Video chưa có URL hợp lệ."
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return False
 
@@ -3472,13 +3474,13 @@ async def open_video_by_name(query):
             )
             return False
         message = f"▶️ Đã mở video: {selected_video['title']}"
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
     except Exception:
         message = "❌ Không thể mở video YouTube lúc này."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
@@ -3492,7 +3494,7 @@ async def control_youtube_playback(should_play):
         youtube_page_id = await find_youtube_page(session)
         if youtube_page_id is None:
             message = "❌ Không tìm thấy tab YouTube đang mở."
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return False
 
@@ -3525,7 +3527,7 @@ async def control_youtube_playback(should_play):
         if not isinstance(state, dict) or not state.get("ok"):
             detail = state.get("error") if isinstance(state, dict) else None
             message = f"❌ Không thể điều khiển video{f': {detail}' if detail else '.'}"
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return False
 
@@ -3534,12 +3536,12 @@ async def control_youtube_playback(should_play):
             message = f"▶️ Đã phát tiếp video{f': {title}' if title else '.'}"
         else:
             message = f"⏸️ Đã dừng video{f': {title}' if title else '.'}"
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
     except Exception as error:
         message = f"❌ Không thể điều khiển video YouTube: {error}"
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
@@ -3665,7 +3667,7 @@ async def report_youtube_now_playing():
             youtube_page_id = None
             message = "❌ Không tìm thấy tab YouTube đang mở."
             set_command_response(message)
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             return True
 
         if not isinstance(state, dict) or not state.get("ok"):
@@ -3698,13 +3700,13 @@ async def report_youtube_now_playing():
             message = "\n".join(lines)
 
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return True
     except Exception:
-        print("Jarvis: Lỗi nội bộ khi đọc trạng thái YouTube.")
+        print("TOD: Lỗi nội bộ khi đọc trạng thái YouTube.")
         message = "❌ Không thể đọc trạng thái YouTube lúc này."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return True
 
 
@@ -3754,12 +3756,12 @@ async def search_youtube(command):
 
     if not query:
         message = "ℹ️ Bạn chưa nhập nội dung cần tìm trên YouTube."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
     print()
-    print(f'Jarvis: Đang tìm trên YouTube: "{query}"')
+    print(f'TOD: Đang tìm trên YouTube: "{query}"')
 
     try:
         session = await get_mcp_session()
@@ -3826,14 +3828,14 @@ async def search_youtube(command):
 
             if attempt < 6:
                 print(
-                    f"Jarvis: Kết quả đang tải, thử lại "
+                    f"TOD: Kết quả đang tải, thử lại "
                     f"({attempt}/6)..."
                 )
                 await asyncio.sleep(1.0)
 
         if not videos:
-            print("Jarvis: Chưa đọc được kết quả tìm kiếm YouTube.")
-            print('Jarvis: Thử "làm mới youtube" sau khi trang tải xong.')
+            print("TOD: Chưa đọc được kết quả tìm kiếm YouTube.")
+            print('TOD: Thử "làm mới youtube" sau khi trang tải xong.')
             set_command_response(
                 "⏳ Chưa đọc được kết quả YouTube. Hãy thử `làm mới YouTube`."
             )
@@ -3852,7 +3854,7 @@ async def search_youtube(command):
 
         print()
         print("=" * 60)
-        print('Jarvis: Dùng "mở video 2" hoặc "mở video <tên>"')
+        print('TOD: Dùng "mở video 2" hoặc "mở video <tên>"')
         print("=" * 60)
 
         set_command_response(
@@ -3865,7 +3867,7 @@ async def search_youtube(command):
 
     except Exception:
         message = "❌ Không thể tìm kiếm YouTube lúc này."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
@@ -3959,16 +3961,16 @@ async def refresh_soundcloud_tracks(*, attempts=6):
                 "Hãy thử `làm mới SoundCloud`."
             )
             set_command_response(message)
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             return False
         soundcloud_tracks = tracks
         set_command_response(format_soundcloud_list("SOUNDCLOUD - DANH SÁCH MỚI", tracks))
-        print(f"Jarvis: Đã cập nhật {len(tracks)} bài hát SoundCloud.")
+        print(f"TOD: Đã cập nhật {len(tracks)} bài hát SoundCloud.")
         return True
     except Exception:
         message = "❌ Không thể cập nhật danh sách SoundCloud lúc này."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return False
 
 
@@ -3993,7 +3995,7 @@ async def open_soundcloud():
     except Exception:
         message = "❌ Không thể mở SoundCloud lúc này."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return False
     return await refresh_soundcloud_tracks()
 
@@ -4050,18 +4052,18 @@ async def search_soundcloud(command):
                 set_command_response(
                     format_soundcloud_list(f"KẾT QUẢ SOUNDCLOUD: {query}", tracks)
                 )
-                print(f"Jarvis: Đã tìm thấy {len(tracks)} bài trên SoundCloud.")
+                print(f"TOD: Đã tìm thấy {len(tracks)} bài trên SoundCloud.")
                 return True
             if attempt < 5:
                 await asyncio.sleep(1.0)
         message = "⏳ Chưa đọc được kết quả SoundCloud. Hãy thử `làm mới SoundCloud`."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return False
     except Exception:
         message = "❌ Không thể tìm kiếm SoundCloud lúc này."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return False
 
 
@@ -4109,12 +4111,12 @@ async def open_soundcloud_track(number=None, query=""):
         prefix = "▶️ Đã mở và phát bài SoundCloud" if started else "✅ Đã mở bài SoundCloud"
         message = f"{prefix}{f': {title}' if title else '.'}"
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return True
     except Exception:
         message = "❌ Không thể mở bài SoundCloud lúc này."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return False
 
 
@@ -4161,12 +4163,12 @@ async def control_soundcloud_playback(should_play):
             raise RuntimeError("playback failed")
         message = "▶️ Đã phát tiếp SoundCloud." if should_play else "⏸️ Đã tạm dừng SoundCloud."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return True
     except Exception:
         message = "❌ Không thể điều khiển SoundCloud lúc này."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return False
 
 
@@ -4245,13 +4247,13 @@ async def report_soundcloud_now_playing():
                 lines.append(f"Link: {track_url}")
             message = "\n".join(lines)
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return True
     except Exception:
         soundcloud_page_id = None
         message = "❌ Không thể đọc trạng thái SoundCloud lúc này."
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return True
 
 
@@ -4327,7 +4329,7 @@ async def show_youtube():
     global youtube_page_id
 
     print()
-    print("Jarvis: Đang quay lại YouTube...")
+    print("TOD: Đang quay lại YouTube...")
 
     # 1. Thoát khỏi trạng thái Show Desktop để cửa sổ hiện lại.
     try:
@@ -4360,7 +4362,7 @@ async def show_youtube():
 
         if youtube_page_id is None:
             message = "❌ Không tìm thấy tab YouTube đang mở."
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return False
 
@@ -4379,7 +4381,7 @@ async def show_youtube():
 
             if youtube_page_id is None:
                 message = "❌ Không tìm thấy tab YouTube đang mở."
-                print(f"Jarvis: {message}")
+                print(f"TOD: {message}")
                 set_command_response(message)
                 return False
 
@@ -4392,13 +4394,13 @@ async def show_youtube():
             )
 
         message = "✅ Đã hiện YouTube."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
     except Exception:
         message = "❌ Không thể hiện YouTube lúc này."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
@@ -4413,7 +4415,7 @@ async def close_youtube():
     global youtube_page_id
 
     print()
-    print("Jarvis: Đang tắt YouTube...")
+    print("TOD: Đang tắt YouTube...")
     closed = await close_managed_web_tab(
         "youtube", "YouTube", ("https://www.youtube.com/",)
     )
@@ -4437,7 +4439,7 @@ async def go_youtube_home():
     global youtube_page_id
 
     print()
-    print("Jarvis: Đang về trang chủ YouTube...")
+    print("TOD: Đang về trang chủ YouTube...")
 
     try:
         session = await get_mcp_session()
@@ -4508,14 +4510,14 @@ async def go_youtube_home():
 
             if attempt < 6:
                 print(
-                    f"Jarvis: Trang chủ đang tải, thử lại "
+                    f"TOD: Trang chủ đang tải, thử lại "
                     f"({attempt}/6)..."
                 )
                 await asyncio.sleep(1.0)
 
         if not videos:
-            print("Jarvis: Đã về trang chủ nhưng chưa đọc được danh sách video.")
-            print('Jarvis: Thử "làm mới youtube" sau khi trang tải xong.')
+            print("TOD: Đã về trang chủ nhưng chưa đọc được danh sách video.")
+            print('TOD: Thử "làm mới youtube" sau khi trang tải xong.')
             set_command_response(
                 "✅ Đã về trang chủ YouTube nhưng danh sách video chưa tải xong."
             )
@@ -4534,7 +4536,7 @@ async def go_youtube_home():
 
         print()
         print("=" * 60)
-        print('Jarvis: Dùng "mở video 2" hoặc "mở video <tên>"')
+        print('TOD: Dùng "mở video 2" hoặc "mở video <tên>"')
         print("=" * 60)
 
         set_command_response(
@@ -4547,7 +4549,7 @@ async def go_youtube_home():
 
     except Exception:
         message = "❌ Không thể về trang chủ YouTube lúc này."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
@@ -4631,7 +4633,7 @@ def search_google(command, *, allow_prompt=True):
 
     if not query:
         print(
-            "Jarvis: Bạn muốn tìm gì?"
+            "TOD: Bạn muốn tìm gì?"
         )
 
         if not allow_prompt:
@@ -4652,7 +4654,7 @@ def search_google(command, *, allow_prompt=True):
             "ℹ️ Hãy nói rõ profile, ví dụ: `google thời tiết học` "
             "hoặc `google thời tiết cá nhân`."
         )
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
@@ -4662,7 +4664,7 @@ def search_google(command, *, allow_prompt=True):
     )
 
     print(
-        f"Jarvis: Đang tìm '{query}' "
+        f"TOD: Đang tìm '{query}' "
         f"bằng {profile_name}..."
     )
 
@@ -4675,7 +4677,7 @@ def search_google(command, *, allow_prompt=True):
         if opened is not False else
         "❌ Không thể mở kết quả Google lúc này."
     )
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return opened is not False
 
@@ -4909,7 +4911,7 @@ async def read_google_weather_card(period=""):
             await asyncio.sleep(0.4)
     except Exception as error:
         print(
-            "Jarvis: Không đọc được thẻ thời tiết Google: "
+            "TOD: Không đọc được thẻ thời tiết Google: "
             f"{type(error).__name__}: {error}",
             flush=True,
         )
@@ -4937,7 +4939,7 @@ async def open_weather_page(command):
             "⚠️ Đã mở Google nhưng chưa đọc được thẻ thời tiết. "
             "Hãy kiểm tra Google đã xác định đúng vị trí hay chưa.",
             spoken_message=(
-                "Đã mở Google nhưng Jarvis chưa đọc được thông tin thời tiết."
+                "Đã mở Google nhưng TOD chưa đọc được thông tin thời tiết."
             ),
         )
         return True
@@ -4957,7 +4959,7 @@ def open_github(command):
     if profile is None:
         profile = STUDY_PROFILE
 
-    print("Jarvis: Đang mở GitHub...")
+    print("TOD: Đang mở GitHub...")
 
     opened = open_chrome(
         profile,
@@ -4968,7 +4970,7 @@ def open_github(command):
         if opened is not False
         else "❌ Không thể mở GitHub lúc này."
     )
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return opened is not False
 
@@ -4991,7 +4993,7 @@ def open_vscode():
         )
     except FileNotFoundError:
         message = "❌ Không tìm thấy VS Code trên hệ thống."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
@@ -5007,7 +5009,7 @@ def open_vscode():
         if rolled_back else
         "❌ Không xác minh được cửa sổ VS Code mới; không đóng bừa cửa sổ khác."
     )
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return tracked
 
@@ -5046,11 +5048,11 @@ def open_system_monitor():
             if rolled_back else
             "❌ Không xác minh được cửa sổ System Monitor mới; không đóng bừa cửa sổ khác."
         )
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return tracked
     message = "❌ Không tìm thấy ứng dụng System Monitor trên hệ thống."
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return False
 
@@ -5058,7 +5060,7 @@ def open_system_monitor():
 def close_system_monitor():
     success, detail = FILE_WINDOWS.close_last("system-monitor")
     message = f"{'✅' if success else '❌'} {detail}"
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return True
 
@@ -5068,19 +5070,20 @@ def close_system_monitor():
 # ==========================================================
 
 def open_terminal(*, command_argv=None, working_directory=None):
+    terminal_title = "TOD Terminal"
     _refresh_graphical_environment()
     previous_window_ids = FILE_WINDOWS.snapshot_ids()
     if previous_window_ids is None:
         set_command_response("❌ Không thể xác minh danh sách cửa sổ; chưa mở Terminal.")
         return False
     terminals = [
-        ("gnome-terminal", ["gnome-terminal", "--window", "--title", "Jarvis Terminal"]),
-        ("kgx", ["kgx", "--title", "Jarvis Terminal"]),
+        ("gnome-terminal", ["gnome-terminal", "--window", "--title", terminal_title]),
+        ("kgx", ["kgx", "--title", terminal_title]),
         (
             "x-terminal-emulator",
             [
                 "x-terminal-emulator", "--standalone", "--new-window",
-                "--title", "Jarvis Terminal",
+                "--title", terminal_title,
             ],
         ),
     ]
@@ -5106,7 +5109,7 @@ def open_terminal(*, command_argv=None, working_directory=None):
                 tracked = process.poll() is None
             else:
                 tracked = FILE_WINDOWS.track_opened_window(
-                    "terminal", previous_window_ids, expected_title="Jarvis Terminal"
+                    "terminal", previous_window_ids, expected_title=terminal_title
                 )
             if tracked:
                 message = "✅ Đã mở Terminal."
@@ -5119,7 +5122,7 @@ def open_terminal(*, command_argv=None, working_directory=None):
                     if rolled_back else
                     "❌ Không xác minh được cửa sổ Terminal mới; không đóng bừa cửa sổ khác."
                 )
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return tracked
 
@@ -5127,7 +5130,7 @@ def open_terminal(*, command_argv=None, working_directory=None):
             continue
 
     message = "❌ Không tìm thấy Terminal."
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return False
 
@@ -5151,7 +5154,7 @@ async def codex_screenshot_cleanup_loop():
         try:
             await asyncio.to_thread(cleanup_codex_screenshots, DESKTOP.screenshot_dir)
         except OSError as error:
-            print(f'Jarvis: Chưa dọn được ảnh Codex: {error}', flush=True)
+            print(f'TOD: Chưa dọn được ảnh Codex: {error}', flush=True)
         await asyncio.sleep(1800)
 
 
@@ -5166,7 +5169,7 @@ def control_codex_terminal(action, value):
             set_command_response('✅ Đã nhập yêu cầu vào Codex và nhấn Enter. Dùng `xem codex` để đọc tiến trình/kết quả.')
         elif action == 'close':
             CODEX_SESSION.close()
-            set_command_response('✅ Đã tắt phiên Codex do Jarvis mở.')
+            set_command_response('✅ Đã tắt phiên Codex do TOD mở.')
         else:
             CODEX_SESSION.key(value)
             set_command_response('✅ Đã gửi phím tới Codex. Dùng `xem codex` để kiểm tra.')
@@ -5226,16 +5229,16 @@ def open_folder(path, name):
 
     if not path.exists():
         message = f"❌ Không tìm thấy {name}."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
-    print(f"Jarvis: Đang mở {name}...")
+    print(f"TOD: Đang mở {name}...")
     _refresh_graphical_environment()
     previous_window_ids = FILE_WINDOWS.snapshot_ids(native=True)
     if previous_window_ids is None:
         message = f"❌ Không thể xác minh danh sách cửa sổ; chưa mở {name}."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
     try:
@@ -5246,7 +5249,7 @@ def open_folder(path, name):
         )
     except FileNotFoundError:
         message = "❌ Không tìm thấy trình mở file/thư mục trên hệ thống."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
     tracked = FILE_WINDOWS.track_opened_path(path, previous_window_ids)
@@ -5262,7 +5265,7 @@ def open_folder(path, name):
     else:
         message = f"✅ Đã mở {name}."
     set_command_response(message)
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     return tracked
 
 
@@ -5304,7 +5307,7 @@ def close_vscode():
     """Close only the exact VS Code window Jarvis previously opened."""
     success, detail = FILE_WINDOWS.close_last("vscode")
     message = f"{'✅' if success else '❌'} {detail}"
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return True
 
@@ -5313,7 +5316,7 @@ def close_file_manager():
     """Close only exact file-manager windows tracked by Jarvis."""
     success, detail = FILE_WINDOWS.close_all_paths()
     message = f"{'✅' if success else '❌'} {detail}"
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return True
 
@@ -5376,11 +5379,11 @@ async def close_chrome():
     if normal_success:
         details.append(normal_detail)
     if automation_success:
-        details.append("đã đóng Chrome automation riêng của Jarvis")
+        details.append("đã đóng Chrome automation riêng của TOD")
     if not details:
-        details.append("không có Chrome nào còn được Jarvis xác minh quyền sở hữu")
+        details.append("không có Chrome nào còn được TOD xác minh quyền sở hữu")
     message = f"{'✅' if success else '❌'} {'; '.join(details)}."
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return True
 
@@ -5402,14 +5405,14 @@ async def close_chrome_profile(profile, profile_name):
 
     icon = "✅" if success else "❌"
     message = f"{icon} {detail}"
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return True
 
 
 async def close_all_managed_apps():
     """Deliberate override: close all GUI windows, including user-owned ones."""
-    print("Jarvis: Đang đóng toàn bộ tab và ứng dụng GUI...")
+    print("TOD: Đang đóng toàn bộ tab và ứng dụng GUI...")
     await close_mcp_session()
     native_result = WINDOW_INVENTORY.close_all()
     if native_result is not None:
@@ -5422,20 +5425,20 @@ async def close_all_managed_apps():
             FILE_WINDOWS.path_windows.clear()
         message = (
             f"✅ Đã đóng {closed} cửa sổ ứng dụng cùng các tab bên trong; "
-            "Jarvis và Terminal được giữ lại."
+            "TOD và Terminal được giữ lại."
             if success else
             f"⚠️ Đã đóng {closed} cửa sổ; còn {remaining_count} cửa sổ chưa đóng được."
         )
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
     hosting_window_ids = FILE_WINDOWS.window_ids_for_pid_ancestry(os.getpid())
     if hosting_window_ids is None:
         message = (
-            "⚠️ Không thể xác minh cửa sổ đang chạy Jarvis; "
-            "đã hủy tắt tất cả để không tự đóng Jarvis."
+            "⚠️ Không thể xác minh cửa sổ đang chạy TOD; "
+            "đã hủy tắt tất cả để không tự đóng TOD."
         )
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
     success, closed, remaining = FILE_WINDOWS.close_all_gui_windows(
@@ -5456,11 +5459,11 @@ async def close_all_managed_apps():
         FILE_WINDOWS.path_windows.clear()
     message = (
         f"✅ Đã đóng {closed} cửa sổ GUI cùng toàn bộ tab bên trong; "
-        "Jarvis và Terminal được giữ lại."
+        "TOD và Terminal được giữ lại."
         if success else
         f"⚠️ Đã đóng {closed} cửa sổ GUI nhưng còn {len(remaining)} cửa sổ chưa đóng được."
     )
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return True
 
@@ -5493,7 +5496,7 @@ def close_listed_window(number):
     identity = last_window_results[number - 1]
     if is_protected_window(identity):
         set_command_response(
-            f"ℹ️ Cửa sổ {number} là Jarvis hoặc Terminal đang chạy; Jarvis giữ lại cửa sổ này."
+            f"ℹ️ Cửa sổ {number} là TOD hoặc Terminal đang chạy; TOD giữ lại cửa sổ này."
         )
         return True
     success = WINDOW_INVENTORY.close_window(identity)
@@ -5556,7 +5559,7 @@ def list_open_tabs():
     if tabs is None:
         last_tab_results = []
         set_command_response(
-            "❌ Chưa đọc được tab nào. Chrome Jarvis chưa sẵn sàng và "
+            "❌ Chưa đọc được tab nào. Chrome TOD chưa sẵn sàng và "
             "chưa có Tab Bridge nào kết nối. Để xem tab Chrome Cá nhân/Học, "
             "mở `chrome://extensions` trong từng profile và dùng Load unpacked "
             f"cho `{BASE_DIR / 'packaging/chrome-tab-bridge'}`."
@@ -5567,7 +5570,7 @@ def list_open_tabs():
     detected = coverage["detected"]
     if not connected:
         scope = (
-            "⚠️ Chỉ thấy tab Chrome Jarvis. Chrome Cá nhân/Học chưa kết nối "
+            "⚠️ Chỉ thấy tab Chrome TOD. Chrome Cá nhân/Học chưa kết nối "
             "Tab Bridge; các tab trong đó chưa được liệt kê. "
             "Hãy mở `chrome://extensions` trong từng profile và dùng "
             f"Load unpacked cho `{BASE_DIR / 'packaging/chrome-tab-bridge'}`."
@@ -5579,7 +5582,7 @@ def list_open_tabs():
         )
     else:
         scope = (
-            f"Nguồn: Chrome Jarvis và {connected} kết nối Tab Bridge. "
+            f"Nguồn: Chrome TOD và {connected} kết nối Tab Bridge. "
             "Profile chưa cài tiện ích sẽ không xuất hiện."
             if coverage["jarvis_available"] else
             f"Nguồn: {connected} kết nối Tab Bridge. "
@@ -5595,7 +5598,7 @@ def list_open_tabs():
     for number, tab in enumerate(tabs, 1):
         label = tab["title"] or tab["url"] or "Tab chưa có tên"
         host = urlparse(tab["url"]).hostname or ""
-        source = "Jarvis Chrome" if tab["bridge"] == "jarvis-cdp" else f"Chrome kết nối {bridges[tab['bridge']]}"
+        source = "TOD Chrome" if tab["bridge"] == "jarvis-cdp" else f"Chrome kết nối {bridges[tab['bridge']]}"
         lines.append(f"{number}. [{source}] {label[:90]}"
                      + (f" · {host}" if host else ""))
     lines.append("Dùng `tắt tab <số>` hoặc `tắt tab <tên>`.")
@@ -5618,7 +5621,7 @@ def close_named_tab(query):
     else:
         tabs = _all_open_tabs()
         if tabs is None:
-            set_command_response("❌ Chưa kết nối tiện ích Jarvis Tab Bridge trong Chrome.")
+            set_command_response("❌ Chưa kết nối tiện ích TOD Tab Bridge trong Chrome.")
             return True
         needle = normalize_core_text(query)
         matches = [tab for tab in tabs if needle and (
@@ -5801,19 +5804,19 @@ def open_filesystem_path(path):
         root = FILE_SEARCH_ROOT.resolve()
     except Exception as error:
         message = f"❌ Không thể kiểm tra đường dẫn: {error}"
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
     if resolved != root and root not in resolved.parents:
-        message = "❌ Jarvis chỉ được phép mở file/thư mục bên trong /home."
-        print(f"Jarvis: {message}")
+        message = "❌ TOD chỉ được phép mở file/thư mục bên trong /home."
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
     if not resolved.exists():
         message = "❌ File hoặc thư mục không còn tồn tại."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
@@ -5821,7 +5824,7 @@ def open_filesystem_path(path):
         previous_window_ids = FILE_WINDOWS.snapshot_ids(native=True)
         if previous_window_ids is None:
             message = f"❌ Không thể xác minh danh sách cửa sổ; chưa mở {resolved.name}."
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return False
         process = subprocess.Popen(
@@ -5841,17 +5844,17 @@ def open_filesystem_path(path):
                 if rolled_back else
                 f"❌ Không xác minh được cửa sổ {kind} mới; không đóng bừa cửa sổ khác."
             )
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return False
         message = f"✅ Đã mở {kind}: {resolved}"
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
     except Exception as error:
         message = f"❌ Không thể mở {resolved}: {error}"
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return False
 
@@ -5863,14 +5866,14 @@ def search_and_maybe_open_path(keyword, item_type, open_when_unique=False):
     type_name = "FILE" if item_type == "file" else "THƯ MỤC"
 
     print()
-    print(f"Jarvis: Đang tìm {type_name.lower()} '{keyword}' trong /home...")
+    print(f"TOD: Đang tìm {type_name.lower()} '{keyword}' trong /home...")
 
     results = search_home_paths(keyword, item_type=item_type)
     file_search_results = results
 
     if not results:
         message = f"❌ Không tìm thấy {type_name.lower()} có tên chứa '{keyword}' trong /home."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -5888,7 +5891,7 @@ def search_and_maybe_open_path(keyword, item_type, open_when_unique=False):
         kind = "[THƯ MỤC]" if item["type"] == "folder" else "[FILE]"
         print(f"{index:2}. {kind} {item['path']}")
     print("=" * 60)
-    print('Jarvis: Dùng "mở file 2" hoặc "mở thư mục 2".')
+    print('TOD: Dùng "mở file 2" hoặc "mở thư mục 2".')
 
     set_command_response(response)
     return True
@@ -5898,13 +5901,13 @@ def open_file_search_result(number, expected_type=None):
     """Mở kết quả theo số từ lần tìm file/thư mục gần nhất."""
     if not file_search_results:
         message = "❌ Chưa có danh sách file/thư mục. Hãy dùng `tìm file <tên>` trước."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
     if number < 1 or number > len(file_search_results):
         message = f"❌ Số không hợp lệ. Hãy chọn từ 1 đến {len(file_search_results)}."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -5913,7 +5916,7 @@ def open_file_search_result(number, expected_type=None):
     if expected_type is not None and selected["type"] != expected_type:
         actual = "thư mục" if selected["type"] == "folder" else "file"
         message = f"❌ Kết quả số {number} là {actual}, không đúng loại bạn yêu cầu."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -5937,7 +5940,7 @@ def handle_filesystem_command(command):
         success, detail = FILE_WINDOWS.close_last_file()
         icon = "✅" if success else "❌"
         message = f"{icon} {detail}"
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -5949,7 +5952,7 @@ def handle_filesystem_command(command):
         success, detail = FILE_WINDOWS.close_last_folder()
         icon = "✅" if success else "❌"
         message = f"{icon} {detail}"
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -6043,7 +6046,7 @@ def show_desktop():
 
         if result.returncode == 0:
             message = "✅ Đã về Desktop. Các ứng dụng vẫn đang chạy."
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return True
 
@@ -6061,7 +6064,7 @@ def show_desktop():
 
         if result.returncode == 0:
             message = "✅ Đã về Desktop. Các ứng dụng vẫn đang chạy."
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return True
 
@@ -6069,7 +6072,7 @@ def show_desktop():
         pass
 
     message = "❌ Chưa thể điều khiển Desktop trên phiên làm việc hiện tại."
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return False
 
@@ -6160,7 +6163,7 @@ async def _handle_discord_marked_screenshot(message):
         return True
     if hashlib.sha256(data).hexdigest() == pending.get("sha256"):
         await message.reply(
-            "ℹ️ Đây vẫn là ảnh gốc Jarvis đã gửi và chưa có dấu chấm. "
+            "ℹ️ Đây vẫn là ảnh gốc TOD đã gửi và chưa có dấu chấm. "
             "Hãy chỉnh sửa ảnh rồi gửi lại.",
             mention_author=False,
         )
@@ -6356,7 +6359,7 @@ def handle_volume_command(command):
 
         if volume is None:
             message = (
-                "❌ Jarvis không đọc được âm lượng. "
+                "❌ TOD không đọc được âm lượng. "
                 "Hãy kiểm tra lệnh `pactl` trên Ubuntu."
             )
         else:
@@ -6367,7 +6370,7 @@ def handle_volume_command(command):
             else:
                 message = f"🔊 Âm lượng hiện tại: {volume}%"
 
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -6384,11 +6387,11 @@ def handle_volume_command(command):
         actual = set_volume(requested)
 
         if actual is None:
-            message = "❌ Jarvis không thể đặt âm lượng."
+            message = "❌ TOD không thể đặt âm lượng."
         else:
             message = f"🔊 Đã đặt âm lượng: {actual}%"
 
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -6405,11 +6408,11 @@ def handle_volume_command(command):
         before, after = change_volume(amount)
 
         if after is None:
-            message = "❌ Jarvis không thể tăng âm lượng."
+            message = "❌ TOD không thể tăng âm lượng."
         else:
             message = f"🔊 Đã tăng âm lượng: {before}% → {after}%"
 
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -6426,11 +6429,11 @@ def handle_volume_command(command):
         before, after = change_volume(-amount)
 
         if after is None:
-            message = "❌ Jarvis không thể giảm âm lượng."
+            message = "❌ TOD không thể giảm âm lượng."
         else:
             message = f"🔊 Đã giảm âm lượng: {before}% → {after}%"
 
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -6440,9 +6443,9 @@ def handle_volume_command(command):
         if set_mute(True):
             message = "🔇 Đã tắt tiếng."
         else:
-            message = "❌ Jarvis không thể tắt tiếng."
+            message = "❌ TOD không thể tắt tiếng."
 
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -6456,9 +6459,9 @@ def handle_volume_command(command):
             else:
                 message = f"🔊 Đã bật tiếng. Âm lượng hiện tại: {volume}%"
         else:
-            message = "❌ Jarvis không thể bật tiếng."
+            message = "❌ TOD không thể bật tiếng."
 
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -6625,7 +6628,7 @@ async def deep_sleep_after_delay(seconds):
     try:
         await asyncio.sleep(seconds)
 
-        print("Jarvis: Đã đến giờ. Đang chuyển Ubuntu sang Sleep sâu...")
+        print("TOD: Đã đến giờ. Đang chuyển Ubuntu sang Sleep sâu...")
 
         # Xóa lịch trước khi gọi systemctl. Khi process tiếp tục sau resume,
         # timer đã tiêu thụ không thể còn xuất hiện như một lịch đang chạy.
@@ -6639,13 +6642,13 @@ async def deep_sleep_after_delay(seconds):
         )
 
         if not success:
-            print("Jarvis: Không thể đưa Ubuntu vào Sleep sâu.")
+            print("TOD: Không thể đưa Ubuntu vào Sleep sâu.")
 
     except asyncio.CancelledError:
         raise
 
     except Exception as error:
-        print(f"Jarvis: Lỗi khi hẹn Sleep sâu: {error}")
+        print(f"TOD: Lỗi khi hẹn Sleep sâu: {error}")
 
     finally:
         # Một task cũ bị cancel có thể hoàn tất sau khi task mới đã được tạo.
@@ -6680,7 +6683,7 @@ async def handle_deep_sleep_timer_command(command):
     if command_lower in cancel_commands:
         if deep_sleep_task is None or deep_sleep_task.done():
             message = "ℹ️ Hiện không có lịch Sleep sâu."
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return True
 
@@ -6689,7 +6692,7 @@ async def handle_deep_sleep_timer_command(command):
         deep_sleep_target = None
 
         message = "✅ Đã hủy lịch Sleep sâu."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -6703,7 +6706,7 @@ async def handle_deep_sleep_timer_command(command):
             )
             message = f"⏱️ Lịch Sleep sâu: {target_text}."
 
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -6723,7 +6726,7 @@ async def handle_deep_sleep_timer_command(command):
                 "`sleep sâu sau 30p`, `sleep sâu sau 2h15` hoặc "
                 "`sleep sâu lúc 23:30`."
             )
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return True
         return False
@@ -6742,7 +6745,7 @@ async def handle_deep_sleep_timer_command(command):
         deep_sleep_target = datetime.now().astimezone() + timedelta(seconds=seconds)
         duration_text = format_deep_sleep_time(seconds)
         message = f"⏱️ Đã đặt lịch Sleep sâu sau {duration_text}."
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return True
 
@@ -6795,11 +6798,11 @@ async def remote_pc_shutdown_after_delay(seconds, target=None):
         if remote_pc_shutdown_task is current_task:
             remote_pc_shutdown_task = None
             remote_pc_shutdown_target = None
-        print("Jarvis: Đã đến giờ. Đang tắt PC qua SSH...")
+        print("TOD: Đã đến giờ. Đang tắt PC qua SSH...")
         await asyncio.to_thread(shutdown_remote_pc)
         if target is not None:
             CORE.pc_shutdown_schedule.transition(target, "running", "completed")
-        print("Jarvis: Đã gửi lệnh tắt PC theo lịch thành công.")
+        print("TOD: Đã gửi lệnh tắt PC theo lịch thành công.")
     except asyncio.CancelledError:
         raise
     except (OSError, ValueError) as error:
@@ -6807,7 +6810,7 @@ async def remote_pc_shutdown_after_delay(seconds, target=None):
             CORE.pc_shutdown_schedule.transition(
                 target, "running", "failed", str(error)
             )
-        print(f"Jarvis: Không thể tắt PC theo lịch: {error}")
+        print(f"TOD: Không thể tắt PC theo lịch: {error}")
     finally:
         if remote_pc_shutdown_task is current_task:
             remote_pc_shutdown_task = None
@@ -6823,9 +6826,9 @@ def restore_remote_pc_shutdown_schedule(now=None):
     target = datetime.fromisoformat(row["due_at"])
     if row["status"] == "running":
         CORE.pc_shutdown_schedule.transition(
-            target, "running", "failed", "Jarvis đã dừng khi đang gửi lệnh SSH"
+            target, "running", "failed", "TOD đã dừng khi đang gửi lệnh SSH"
         )
-        print("Jarvis: Lịch tắt PC trước đó bị gián đoạn khi Jarvis dừng.")
+        print("TOD: Lịch tắt PC trước đó bị gián đoạn khi TOD dừng.")
         return
     if row["status"] != "pending":
         return
@@ -6833,15 +6836,15 @@ def restore_remote_pc_shutdown_schedule(now=None):
     seconds = (target - current).total_seconds()
     if seconds <= 0:
         CORE.pc_shutdown_schedule.transition(
-            target, "pending", "missed", "Jarvis không chạy tại thời điểm đã hẹn"
+            target, "pending", "missed", "TOD không chạy tại thời điểm đã hẹn"
         )
-        print("Jarvis: Đã bỏ qua lịch tắt PC quá hạn khi Jarvis khởi động lại.")
+        print("TOD: Đã bỏ qua lịch tắt PC quá hạn khi TOD khởi động lại.")
         return
     remote_pc_shutdown_target = target
     remote_pc_shutdown_task = asyncio.create_task(
         remote_pc_shutdown_after_delay(seconds, target)
     )
-    print(f"Jarvis: Đã khôi phục lịch tắt PC lúc {target:%H:%M ngày %d/%m/%Y}.")
+    print(f"TOD: Đã khôi phục lịch tắt PC lúc {target:%H:%M ngày %d/%m/%Y}.")
 
 
 async def handle_remote_pc_shutdown_timer_command(command):
@@ -6865,7 +6868,7 @@ async def handle_remote_pc_shutdown_timer_command(command):
             remote_pc_shutdown_task = None
             remote_pc_shutdown_target = None
             message = "✅ Đã hủy lịch tắt PC."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -6888,7 +6891,7 @@ async def handle_remote_pc_shutdown_timer_command(command):
             message = f"ℹ️ {labels.get(row['status'], row['status'])}."
             if row["detail"]:
                 message += f" {row['detail']}"
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -6913,7 +6916,7 @@ async def handle_remote_pc_shutdown_timer_command(command):
                 "`tắt PC sau 30p`, `tắt PC sau 2h15` hoặc "
                 "`tắt PC lúc 23:30`."
             )
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return True
         return False
@@ -6937,7 +6940,7 @@ async def handle_remote_pc_shutdown_timer_command(command):
     remote_pc_shutdown_task = asyncio.create_task(
         remote_pc_shutdown_after_delay(seconds, new_target)
     )
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return True
 
@@ -7328,9 +7331,9 @@ async def reminder_dispatch_loop():
                             await channel.send(message)
                             CORE.reminders.mark_delivered(row["id"])
                         CORE.conversation.add("discord", "assistant", message)
-                        print(f"Jarvis: {message}")
+                        print(f"TOD: {message}")
         except Exception as error:
-            print(f"Jarvis: Lỗi gửi lịch nhắc Discord: {error}")
+            print(f"TOD: Lỗi gửi lịch nhắc Discord: {error}")
         await asyncio.sleep(10)
 
 
@@ -7378,7 +7381,7 @@ async def stop_alarm_command():
                     return f"Đã tắt chuông lúc {when}. ESP32 vẫn giữ lịch bật máy."
                 return "Không có chuông đang reo. Chưa tìm thấy lịch báo thức sắp tới."
         except Exception as error:
-            print("Jarvis: alarm lookup failed", type(error).__name__, flush=True)
+            print("TOD: alarm lookup failed", type(error).__name__, flush=True)
     return "Không có chuông đang reo. Chưa kiểm tra được lịch trên Discord."
 
 
@@ -7449,7 +7452,7 @@ async def check_gmail_for_notifications():
         await mark_gmail_messages_read(new_messages, folder="inbox")
     except Exception:
         pass
-    print(f"Jarvis: Đã gửi thông báo {len(new_messages)} Gmail mới qua Discord.")
+    print(f"TOD: Đã gửi thông báo {len(new_messages)} Gmail mới qua Discord.")
     return {"status": "notified", "new_count": len(new_messages)}
 
 
@@ -7463,7 +7466,7 @@ async def gmail_monitor_loop():
         except asyncio.CancelledError:
             raise
         except Exception:
-            print("Jarvis: Lần kiểm tra Gmail nền chưa thành công; sẽ tự thử lại.")
+            print("TOD: Lần kiểm tra Gmail nền chưa thành công; sẽ tự thử lại.")
         await asyncio.sleep(GMAIL_POLL_SECONDS)
 
 
@@ -7675,7 +7678,7 @@ def shutdown_remote_pc(user=None, host=None, *, attempts=8, retry_delay=5.0, dis
             time.sleep(max(0.0, float(retry_delay)))
     messages = {
         "unreachable": (
-            "không kết nối được tới PC; Jarvis đã thử Wake-on-LAN nhưng "
+            "không kết nối được tới PC; TOD đã thử Wake-on-LAN nhưng "
             "PC hoặc OpenSSH Server vẫn chưa sẵn sàng"
         ),
         "authentication": (
@@ -7798,7 +7801,7 @@ async def handle_remote_pc_volume_command(command):
             message = f"🔊 Đã bật tiếng PC. Âm lượng hiện tại: {volume}%"
     except (OSError, ValueError) as error:
         message = f"❌ Không thể điều khiển âm lượng PC: {error}."
-    print(f"Jarvis: {message}")
+    print(f"TOD: {message}")
     set_command_response(message)
     return True
 
@@ -7901,7 +7904,7 @@ def deep_sleep_machine(*, source="command"):
                         remaining_seconds=remaining,
                     )
                     print(
-                        "Jarvis: Đã chặn yêu cầu Sleep sâu lặp lại "
+                        "TOD: Đã chặn yêu cầu Sleep sâu lặp lại "
                         f"({remaining}s bảo vệ còn lại)."
                     )
                     return False
@@ -7910,7 +7913,7 @@ def deep_sleep_machine(*, source="command"):
             # bị chặn, kể cả khi systemctl chưa kịp chuyển máy sang suspend.
             last_suspend_request_monotonic = now
 
-        print("Jarvis: Đang đưa máy vào Sleep sâu...")
+        print("TOD: Đang đưa máy vào Sleep sâu...")
         _power_log("suspend_requested", source=source)
 
         result = subprocess.run(
@@ -7929,24 +7932,24 @@ def deep_sleep_machine(*, source="command"):
             source=source,
             returncode=result.returncode,
         )
-        print(f"Jarvis: systemctl suspend thất bại (code {result.returncode}).")
+        print(f"TOD: systemctl suspend thất bại (code {result.returncode}).")
         return False
 
     except FileNotFoundError:
         _power_log("suspend_command_missing", source=source)
-        print("Jarvis: Không tìm thấy lệnh systemctl.")
+        print("TOD: Không tìm thấy lệnh systemctl.")
         return False
 
     except Exception as error:
         _power_log("suspend_command_error", source=source, error=repr(error))
-        print(f"Jarvis: Không thể Sleep sâu: {error}")
+        print(f"TOD: Không thể Sleep sâu: {error}")
         return False
 
 
 def sleep_screen_only():
     """
     Chỉ blank/tắt màn hình, không suspend hệ thống.
-    Nhạc, Discord và Jarvis vẫn tiếp tục chạy.
+    Nhạc, Discord và TOD vẫn tiếp tục chạy.
 
     - X11: dùng xset DPMS.
     - GNOME/Wayland: dùng org.gnome.ScreenSaver qua session D-Bus.
@@ -7956,7 +7959,7 @@ def sleep_screen_only():
     """
     session_type = os.getenv("XDG_SESSION_TYPE", "").strip().lower()
 
-    print(f"Jarvis: Phiên hiển thị hiện tại: {session_type or 'không xác định'}")
+    print(f"TOD: Phiên hiển thị hiện tại: {session_type or 'không xác định'}")
 
     # X11 thật sự: tắt display bằng DPMS, không suspend máy.
     if session_type == "x11":
@@ -7968,12 +7971,12 @@ def sleep_screen_only():
                 check=False,
             )
             if result.returncode == 0:
-                print("Jarvis: Đã tắt màn hình bằng X11 DPMS. Nhạc vẫn tiếp tục chạy.")
+                print("TOD: Đã tắt màn hình bằng X11 DPMS. Nhạc vẫn tiếp tục chạy.")
                 configure_clap_screen_wake_after_sleep()
                 return True
-            print(f"Jarvis: xset thất bại (code {result.returncode}).")
+            print(f"TOD: xset thất bại (code {result.returncode}).")
         except FileNotFoundError:
-            print("Jarvis: Không tìm thấy xset, chuyển sang GNOME D-Bus...")
+            print("TOD: Không tìm thấy xset, chuyển sang GNOME D-Bus...")
 
     # GNOME/Wayland (và fallback khi session type chưa xác định):
     # SetActive(true) blank màn hình nhưng không suspend máy.
@@ -7992,20 +7995,20 @@ def sleep_screen_only():
         )
 
         if result.returncode == 0:
-            print("Jarvis: Đã sleep màn hình bằng GNOME D-Bus. Nhạc/Jarvis/Discord vẫn chạy.")
+            print("TOD: Đã sleep màn hình bằng GNOME D-Bus. Nhạc/TOD/Discord vẫn chạy.")
             configure_clap_screen_wake_after_sleep()
             return True
 
         detail = (result.stderr or result.stdout or "").strip()
         if detail:
-            print(f"Jarvis: GNOME D-Bus thất bại: {detail}")
+            print(f"TOD: GNOME D-Bus thất bại: {detail}")
         else:
-            print(f"Jarvis: GNOME D-Bus thất bại (code {result.returncode}).")
+            print(f"TOD: GNOME D-Bus thất bại (code {result.returncode}).")
 
     except FileNotFoundError:
-        print("Jarvis: Không tìm thấy gdbus.")
+        print("TOD: Không tìm thấy gdbus.")
 
-    print("Jarvis: Không thể tắt màn hình trên phiên desktop hiện tại.")
+    print("TOD: Không thể tắt màn hình trên phiên desktop hiện tại.")
     return False
 
 
@@ -8019,7 +8022,7 @@ def show_help():
 
 def _show_help_legacy():
     """Danh sách đầy đủ cũ, giữ lại để tham khảo khi bảo trì."""
-    print("Jarvis có thể:")
+    print("TOD có thể:")
     print()
     print("  mở youtube")
     print("  mở youtube cá nhân")
@@ -8065,7 +8068,7 @@ def _show_help_legacy():
     print("  tắt chrome cá nhân    # không tắt Chrome học")
     print("  tắt chrome học        # không tắt Chrome cá nhân")
     print("  tắt file manager")
-    print("  tắt tất cả      # giữ Terminal/Jarvis tiếp tục chạy")
+    print("  tắt tất cả      # giữ Terminal/TOD tiếp tục chạy")
     print()
     print("  mở downloads")
     print("  mở documents")
@@ -8075,8 +8078,8 @@ def _show_help_legacy():
     print("  tìm file <tên>")
     print("  mở file <tên>")
     print("  mở file <số>")
-    print("  tắt file             # chỉ đóng cửa sổ file Jarvis vừa mở")
-    print("  tắt thư mục/project  # chỉ đóng cửa sổ thư mục Jarvis vừa mở")
+    print("  tắt file             # chỉ đóng cửa sổ file TOD vừa mở")
+    print("  tắt thư mục/project  # chỉ đóng cửa sổ thư mục TOD vừa mở")
     print("  tìm thư mục <tên>")
     print("  mở thư mục <tên>")
     print("  mở thư mục <số>")
@@ -8136,7 +8139,7 @@ def _show_help_legacy():
     # Terminal nhận danh sách chi tiết phía trên; Discord cần một phản hồi được
     # lưu riêng, nếu không bot chỉ gửi câu mặc định "đã xử lý lệnh".
     set_command_response(
-        "🧰 **JARVIS CÓ THỂ**\n\n"
+        "🧰 **TOD CÓ THỂ**\n\n"
         "🌐 **Web:** mở/tìm YouTube, Google, ChatGPT, Gmail, Drive, "
         "Calendar và GitHub theo profile học hoặc cá nhân.\n"
         "🖥️ **Ứng dụng:** mở/đóng VS Code, Terminal, Chrome và hiện desktop.\n"
@@ -8421,12 +8424,12 @@ def _suggest_known_command(command):
     if mentions_sleep and wants_cancel:
         return (
             "💡 Để hủy lịch Sleep của máy, hãy gõ `hủy sleep sâu`. "
-            "Nếu chưa đặt lịch, Jarvis sẽ báo không có lịch Sleep sâu."
+            "Nếu chưa đặt lịch, TOD sẽ báo không có lịch Sleep sâu."
         )
 
     # Bỏ các từ thường dùng khi người dùng đang hỏi cách viết một lệnh.
     candidate = re.sub(
-        r"^(?:jarvis\s+)?(?:toi quen lenh|quen mat lenh|toi quen|quen mat|lenh|toi muon|lam sao de|cach|cho toi hoi)\s+",
+        r"^(?:(?:tod|jarvis)\s+)?(?:toi quen lenh|quen mat lenh|toi quen|quen mat|lenh|toi muon|lam sao de|cach|cho toi hoi)\s+",
         "",
         plain,
     ).strip()
@@ -8482,7 +8485,7 @@ def _verified_automation_window_id():
 def _move_opened_automation_app(app_key, role):
     window_id = _verified_automation_window_id()
     if window_id is None or not _managed_cdp_site_is_open(app_key):
-        return False, "Không xác minh được cửa sổ do Jarvis mở."
+        return False, "Không xác minh được cửa sổ do TOD mở."
     return DESKTOP.move_window(window_id, role)
 
 
@@ -8665,7 +8668,7 @@ async def handle_semantic_click_command(command):
         return True
     if not _semantic_label_matches(requested, selected.get("name", "")):
         set_command_response(
-            "❌ Qwen chọn một mục không khớp đủ tên yêu cầu nên Jarvis đã hủy thao tác."
+            "❌ Qwen chọn một mục không khớp đủ tên yêu cầu nên TOD đã hủy thao tác."
         )
         return True
     pointer_moved = await _move_pointer_to_semantic_control(selected)
@@ -8683,7 +8686,7 @@ async def handle_semantic_click_command(command):
         )
     else:
         set_command_response(
-            "❌ Giao diện đã thay đổi trước khi bấm nên Jarvis đã dừng để tránh nhấn nhầm."
+            "❌ Giao diện đã thay đổi trước khi bấm nên TOD đã dừng để tránh nhấn nhầm."
         )
     return True
 
@@ -8693,7 +8696,7 @@ async def _handle_visual_click(requested):
     screenshot = await asyncio.to_thread(DESKTOP.capture_screen)
     if screenshot is None:
         set_command_response(
-            "❌ Jarvis không chụp được màn hình nên đã dừng để tránh nhấn nhầm."
+            "❌ TOD không chụp được màn hình nên đã dừng để tránh nhấn nhầm."
         )
         return True
     try:
@@ -8706,7 +8709,7 @@ async def _handle_visual_click(requested):
     if target is None:
         set_command_response(
             f"🤔 Qwen VL không nhìn thấy chắc chắn mục “{requested}”. "
-            "Jarvis chưa bấm gì để tránh nhấn nhầm."
+            "TOD chưa bấm gì để tránh nhấn nhầm."
         )
         return True
     clicked = await asyncio.to_thread(
@@ -8714,7 +8717,7 @@ async def _handle_visual_click(requested):
     )
     if not clicked:
         set_command_response(
-            "❌ Đã tìm thấy mục tiêu nhưng desktop không cho phép Jarvis điều khiển chuột."
+            "❌ Đã tìm thấy mục tiêu nhưng desktop không cho phép TOD điều khiển chuột."
         )
         return True
     set_command_response(
@@ -8915,7 +8918,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
         except (ValueError, OSError, subprocess.SubprocessError):
             result = "Không điều khiển được lịch tài liệu. Hãy kiểm tra PC Windows đã đăng nhập và kết nối mạng."
         set_command_response(result)
-        print(f"Jarvis: {result}")
+        print(f"TOD: {result}")
         return True
     remote_playback = parse_pc_youtube_command(command)
     if remote_playback is not None:
@@ -8927,7 +8930,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
             set_command_response(f"✅ Đã {action} video YouTube trên PC (đã xác minh).")
         except (OSError, ValueError) as error:
             set_command_response(f"❌ Chưa thể điều khiển YouTube trên PC: {error}.")
-        print(f"Jarvis: {last_command_response}")
+        print(f"TOD: {last_command_response}")
         return True
 
     if handle_digest_command(sys.modules[__name__], command):
@@ -8963,10 +8966,10 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
     # Các lệnh lưu/gửi nội dung phải chạy trước bước chuẩn hóa để giữ nguyên
     # chữ hoa, dấu tiếng Việt và dấu câu trong lời nhắc/tin nhắn.
     if await handle_zalo_send_command(command, source=source):
-        print(f"Jarvis: {last_command_response}")
+        print(f"TOD: {last_command_response}")
         return True
     if handle_reminder_command(command, source=source):
-        print(f"Jarvis: {last_command_response}")
+        print(f"TOD: {last_command_response}")
         return True
 
     # Physical-device commands are deterministic and must never fall through
@@ -8992,7 +8995,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
 
     lunar_answer = answer_lunar_calendar(command)
     if lunar_answer is not None:
-        print(f"Jarvis: {lunar_answer}")
+        print(f"TOD: {lunar_answer}")
         set_command_response(lunar_answer)
         return True
 
@@ -9001,7 +9004,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
 
     if normalize_core_text(command) == "thank you":
         message = "Chúc bạn một ngày tốt lành."
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -9016,7 +9019,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
         if command_lower_raw.startswith(prefix):
             success, detail = FILE_WINDOWS.close_path(command[len(prefix):].strip())
             message = f"{'✅' if success else '❌'} {detail}"
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
             return True
 
@@ -9024,7 +9027,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
     # aliases và system monitoring. Lệnh chưa nhận diện tiếp tục qua router 1.0.
     core_response = CORE.handle(command)
     if core_response is not None:
-        print(f"Jarvis: {core_response}")
+        print(f"TOD: {core_response}")
         set_command_response(core_response)
         return True
 
@@ -9044,12 +9047,12 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
     }:
         rows = CORE.conversation.recent(20)
         if not rows:
-            message = "ℹ️ Jarvis chưa có lịch sử trò chuyện."
+            message = "ℹ️ TOD chưa có lịch sử trò chuyện."
         else:
             source_names = {"gtk": "Ứng dụng", "discord": "Discord", "terminal": "Terminal"}
             lines = ["🗃️ **LỊCH SỬ TRÒ CHUYỆN GẦN ĐÂY**"]
             for row in rows:
-                role = "Bạn" if row["role"] == "user" else "Jarvis"
+                role = "Bạn" if row["role"] == "user" else "TOD"
                 source_name = source_names.get(row["source"], row["source"])
                 content = redact_sensitive(row["content"]).replace("\n", " ")[:180]
                 lines.append(f"• {role} · {source_name}: {content}")
@@ -9101,7 +9104,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
             set_command_response("🖥️ Đã bật PC.")
         except (OSError, ValueError) as error:
             set_command_response(f"❌ Không thể gửi Wake-on-LAN: {error}.")
-        print(f"Jarvis: {last_command_response}")
+        print(f"TOD: {last_command_response}")
         return True
 
     if is_remote_pc_shutdown_command(command):
@@ -9110,7 +9113,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
             set_command_response("🖥️ Đã tắt PC.")
         except (OSError, ValueError) as error:
             set_command_response(f"❌ Không thể tắt PC qua SSH: {error}.")
-        print(f"Jarvis: {last_command_response}")
+        print(f"TOD: {last_command_response}")
         return True
 
     if await handle_remote_pc_shutdown_timer_command(command):
@@ -9124,8 +9127,8 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
         if wake_screen():
             set_command_response("💡 Đã bật lại màn hình. Khóa đăng nhập vẫn được giữ.")
         else:
-            set_command_response("❌ Jarvis không thể bật màn hình trên phiên desktop hiện tại.")
-        print(f"Jarvis: {last_command_response}")
+            set_command_response("❌ TOD không thể bật màn hình trên phiên desktop hiện tại.")
+        print(f"TOD: {last_command_response}")
         return True
 
     # ------------------------------------------------------
@@ -9142,13 +9145,13 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
     if is_screen_sleep_command(command):
         if sleep_screen_only():
             set_command_response(
-                "🌙 Đã sleep màn hình. Nhạc, Jarvis và Discord vẫn tiếp tục chạy.",
+                "🌙 Đã sleep màn hình. Nhạc, TOD và Discord vẫn tiếp tục chạy.",
                 # Speaking after the display is blanked is picked up by the
                 # deliberately sensitive screen-wake impulse detector.
                 spoken_message=False,
             )
         else:
-            set_command_response("❌ Jarvis không thể sleep màn hình.")
+            set_command_response("❌ TOD không thể sleep màn hình.")
         return True
 
     # ------------------------------------------------------
@@ -9159,7 +9162,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
         if deep_sleep_machine(source="router"):
             set_command_response("😴 Ubuntu đang chuyển sang Sleep sâu.")
         else:
-            set_command_response("❌ Jarvis không thể đưa Ubuntu vào Sleep sâu.")
+            set_command_response("❌ TOD không thể đưa Ubuntu vào Sleep sâu.")
         return True
 
     # ------------------------------------------------------
@@ -9182,12 +9185,12 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
         try:
             set_clap_screen_wake_enabled(False)
             set_command_response(
-                "👏 Đã tắt vỗ tay để bật màn hình. Jarvis sẽ không mở "
+                "👏 Đã tắt vỗ tay để bật màn hình. TOD sẽ không mở "
                 "microphone chờ tiếng vỗ khi màn hình sleep."
             )
         except OSError as error:
             set_command_response(f"❌ Không thể lưu cài đặt vỗ tay: {error}")
-        print(f"Jarvis: {last_command_response}")
+        print(f"TOD: {last_command_response}")
         return True
 
     if voice_control in {
@@ -9198,11 +9201,11 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
             set_clap_screen_wake_enabled(True)
             set_command_response(
                 "👏 Đã bật vỗ tay để bật màn hình. Tính năng sẽ sẵn sàng "
-                "mỗi khi Jarvis tắt màn hình."
+                "mỗi khi TOD tắt màn hình."
             )
         except OSError as error:
             set_command_response(f"❌ Không thể lưu cài đặt vỗ tay: {error}")
-        print(f"Jarvis: {last_command_response}")
+        print(f"TOD: {last_command_response}")
         return True
 
     if voice_control in {
@@ -9215,7 +9218,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
             "🔇 Vỗ tay để bật màn hình đang tắt."
         )
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return True
 
     if voice_control in {
@@ -9230,7 +9233,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
                 "🔇 Đã tạm tắt cảm biến vỗ tay và giọng nói. "
                 "Dùng `bật giọng nói` để khôi phục."
             )
-        print(f"Jarvis: {last_command_response}")
+        print(f"TOD: {last_command_response}")
         return True
 
     if voice_control in {
@@ -9242,12 +9245,12 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
         else:
             voice_trigger_engine.resume()
             set_command_response("🎙️ Đã bật lại cảm biến vỗ tay và giọng nói.")
-        print(f"Jarvis: {last_command_response}")
+        print(f"TOD: {last_command_response}")
         return True
 
     if voice_control in {
         "trang thai cam bien am thanh", "cam bien am thanh",
-        "trang thai giong noi", "microphone jarvis",
+        "trang thai giong noi", "microphone tod", "microphone jarvis",
     }:
         paused = bool(
             voice_trigger_engine is not None
@@ -9270,7 +9273,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
             voice_unavailable_message()
         )
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return True
 
     # ------------------------------------------------------
@@ -9420,7 +9423,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
     if command_lower in exit_commands:
 
         print(
-            "Jarvis: Tạm biệt."
+            "TOD: Tạm biệt."
         )
 
         return False
@@ -9602,7 +9605,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
         success, detail = FILE_WINDOWS.close_path(folder_path)
         message = f"{'✅' if success else 'ℹ️'} {detail}"
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return True
 
     # ------------------------------------------------------
@@ -9617,11 +9620,11 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
         success, detail = FILE_WINDOWS.close_last("terminal")
         if not success:
             success, process_detail = FILE_WINDOWS.close_process("terminal", "Terminal")
-            if success or "do Jarvis theo dõi" not in detail:
+            if success or "do TOD theo dõi" not in detail:
                 detail = process_detail
         message = f"{'✅' if success else 'ℹ️'} {detail}"
         set_command_response(message)
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         return True
 
 
@@ -9955,9 +9958,9 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
     # ------------------------------------------------------
 
     whats_new_commands = {
-        "co gi moi", "chuc nang moi", "jarvis co gi moi",
+        "co gi moi", "chuc nang moi", "tod co gi moi", "jarvis co gi moi",
         "sau update ban co the lam nhung gi",
-        "sau update jarvis co the lam nhung gi",
+        "sau update jarvis co the lam nhung gi", "sau update tod co the lam nhung gi",
         "sau cap nhat ban co the lam nhung gi",
         "ban vua update gi", "da update nhung gi",
     }
@@ -9979,7 +9982,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
             show_help_category(category_key)
         else:
             message = f"Tôi chưa tìm thấy nhóm đó. Hãy chọn: {format_category_choices()}."
-            print(f"Jarvis: {message}")
+            print(f"TOD: {message}")
             set_command_response(message)
         return True
 
@@ -9994,15 +9997,21 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
         "bạn có chức năng gì",
         "ban co chuc nang gi",
         "jarvis có chức năng gì",
+        "tod có chức năng gì",
         "jarvis co chuc nang gi",
+        "tod co chuc nang gi",
         "bạn làm được gì",
         "ban lam duoc gi",
         "jarvis làm được gì",
+        "tod làm được gì",
         "jarvis lam duoc gi",
+        "tod lam duoc gi",
         "bạn có thể làm gì",
         "ban co the lam gi",
         "jarvis có thể làm gì",
+        "tod có thể làm gì",
         "jarvis co the lam gi",
+        "tod co the lam gi",
         "làm gì",
         "lam gi",
         "khám phá chức năng",
@@ -10025,7 +10034,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
     if known_suggestion:
         match = re.search(r"`([^`]+)`", known_suggestion)
         _remember_command_suggestion(source, match.group(1) if match else None)
-        print(f"Jarvis: {known_suggestion}")
+        print(f"TOD: {known_suggestion}")
         set_command_response(known_suggestion)
         return True
 
@@ -10039,7 +10048,7 @@ async def _route_single_command(command, *, allow_local_ai=True, source="termina
             "🤔 Tôi chưa chắc bạn muốn thực hiện lệnh nào. "
             "Hãy viết rõ hơn hoặc gõ `help` để xem các lệnh mẫu."
         )
-        print(f"Jarvis: {message}")
+        print(f"TOD: {message}")
         set_command_response(message)
         return True
 
@@ -10081,7 +10090,7 @@ class DiscordHelpCommandView(discord.ui.View):
             async def show_command(interaction, sample=command):
                 if interaction.user.id != self.owner_id:
                     await interaction.response.send_message(
-                        "Bạn không có quyền điều khiển Jarvis này.", ephemeral=True
+                        "Bạn không có quyền điều khiển TOD này.", ephemeral=True
                     )
                     return
                 await interaction.response.send_message(
@@ -10108,7 +10117,7 @@ class DiscordHelpCategoryView(discord.ui.View):
             async def show_category(interaction, category_key=key):
                 if interaction.user.id != self.owner_id:
                     await interaction.response.send_message(
-                        "Bạn không có quyền điều khiển Jarvis này.", ephemeral=True
+                        "Bạn không có quyền điều khiển TOD này.", ephemeral=True
                     )
                     return
                 response = format_help_category(category_key)
@@ -10146,7 +10155,7 @@ class DiscordZaloSendConfirmationView(discord.ui.View):
         if not policy["discord_enabled"] or not policy["dangerous_enabled"]:
             await interaction.response.edit_message(content="Điều khiển từ xa đang bị khóa.", view=None)
             return
-        await interaction.response.edit_message(content="⏳ Jarvis đang gửi tin Zalo…", view=None)
+        await interaction.response.edit_message(content="⏳ TOD đang gửi tin Zalo…", view=None)
         ok, detail = await send_zalo_message(
             self.reminder.get("recipient", ""), self.reminder["content"], send=True,
             tag=self.reminder.get("zalo_tag", ""),
@@ -10205,7 +10214,7 @@ class DiscordDangerConfirmationView(discord.ui.View):
             interaction.user.id, interaction.channel_id,
         )
         await interaction.response.edit_message(
-            content=f"✅ Đã xác nhận: `{self.command}`\nJarvis đang thực hiện…",
+            content=f"✅ Đã xác nhận: `{self.command}`\nTOD đang thực hiện…",
             view=self,
         )
         global last_command_response, last_response_attachment
@@ -10219,7 +10228,7 @@ class DiscordDangerConfirmationView(discord.ui.View):
                 last_response_attachment = None
                 await route_command(self.command, source="discord")
                 response = redact_sensitive(
-                    last_command_response or "✅ Jarvis đã xử lý lệnh."
+                    last_command_response or "✅ TOD đã xử lý lệnh."
                 )
                 attachment = safe_response_attachment()
             CORE.conversation.add("discord", "user", self.command)
@@ -10343,7 +10352,7 @@ async def handle_discord_voice_channel_command(
     if normalized == "!leave":
         if voice_client is None or not voice_client.is_connected():
             await message.reply(
-                "Jarvis hiện không ở trong kênh thoại.",
+                "TOD hiện không ở trong kênh thoại.",
                 mention_author=False,
             )
             return True
@@ -10351,7 +10360,7 @@ async def handle_discord_voice_channel_command(
             voice_client.stop_listening()
         await voice_client.disconnect(force=True)
         await message.reply(
-            "👋 Jarvis đã rời kênh thoại.",
+            "👋 TOD đã rời kênh thoại.",
             mention_author=False,
         )
         return True
@@ -10405,14 +10414,14 @@ async def handle_discord_voice_channel_command(
             ),
         )
         print(
-            "Jarvis: Discord voice listener "
+            "TOD: Discord voice listener "
             f"{'đã chạy' if sink is not None else 'đã tồn tại'} "
             f"channel={target_channel.id} owner={message.author.id}",
             flush=True,
         )
 
     await message.reply(
-        f"🎧 Jarvis {action} **{target_channel.name}**.",
+        f"🎧 TOD {action} **{target_channel.name}**.",
         mention_author=False,
     )
     return True
@@ -10447,7 +10456,7 @@ async def discord_shutdown_pair(message, action):
         await asyncio.wait_for(message.reply(
             "Đã gửi lệnh tắt Windows. " + note, mention_author=False), timeout=3)
     except Exception as error:
-        print("Jarvis: Discord power reply failed", type(error).__name__)
+        print("TOD: Discord power reply failed", type(error).__name__)
     try:
         await asyncio.to_thread(subprocess.run, args, check=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
@@ -10467,16 +10476,16 @@ async def start_discord_bot():
     voice_channel_id = _env_int("DISCORD_VOICE_CHANNEL_ID") if voice_enabled else None
 
     if not token:
-        print("Jarvis: Discord chưa chạy vì thiếu DISCORD_TOKEN trong .env.")
+        print("TOD: Discord chưa chạy vì thiếu DISCORD_TOKEN trong .env.")
         return False
 
     if owner_id is None:
-        print("Jarvis: Discord chưa chạy vì thiếu DISCORD_USER_ID trong .env.")
-        print("Jarvis: Thêm ID Discord của bạn để chỉ bạn có quyền điều khiển máy.")
+        print("TOD: Discord chưa chạy vì thiếu DISCORD_USER_ID trong .env.")
+        print("TOD: Thêm ID Discord của bạn để chỉ bạn có quyền điều khiển máy.")
         return False
 
     if not channel_id or channel_id < 0:
-        print("Jarvis: Cần DISCORD_CHANNEL_ID hợp lệ để bật điều khiển Discord.")
+        print("TOD: Cần DISCORD_CHANNEL_ID hợp lệ để bật điều khiển Discord.")
         return False
 
     intents = discord.Intents.default()
@@ -10496,14 +10505,14 @@ async def start_discord_bot():
     async def on_ready():
         asyncio.create_task(recover_esp_alarm())
         print()
-        print(f"Jarvis: Discord đã kết nối: {client.user}", flush=True)
+        print(f"TOD: Discord đã kết nối: {client.user}", flush=True)
         print(
-            'Jarvis: Discord nhận lệnh trực tiếp, ví dụ: mở vscode',
+            'TOD: Discord nhận lệnh trực tiếp, ví dụ: mở vscode',
             flush=True,
         )
         if channel_id is not None:
             print(
-                f"Jarvis: Chỉ nhận lệnh trong channel ID {channel_id}.",
+                f"TOD: Chỉ nhận lệnh trong channel ID {channel_id}.",
                 flush=True,
             )
         if voice_channel_id is not None:
@@ -10533,14 +10542,14 @@ async def start_discord_bot():
                     ),
                 )
                 print(
-                    "Jarvis: Discord voice tự động sẵn sàng "
+                    "TOD: Discord voice tự động sẵn sàng "
                     f"channel={voice_channel_id} "
                     f"listener={int(sink is not None)}",
                     flush=True,
                 )
             except Exception as error:
                 print(
-                    "Jarvis: Discord voice tự động kết nối thất bại: "
+                    "TOD: Discord voice tự động kết nối thất bại: "
                     f"{type(error).__name__}: {error}",
                     flush=True,
                 )
@@ -10571,7 +10580,7 @@ async def start_discord_bot():
                 async def notify_sleep(text):
                     await message.reply(text, mention_author=False)
                 if bedtime_lock.locked():
-                    await notify_sleep("Jarvis đang xử lý yêu cầu ngủ.")
+                    await notify_sleep("TOD đang xử lý yêu cầu ngủ.")
                     return
                 async with bedtime_lock:
                     CORE.security.audit("discord", "phone sleep", "confirm", "accepted",
@@ -10610,7 +10619,7 @@ async def start_discord_bot():
         ):
             if raw_command.casefold() in {"!join", "!leave"}:
                 print(
-                    "Jarvis: Discord voice command bị bỏ qua vì sai channel: "
+                    "TOD: Discord voice command bị bỏ qua vì sai channel: "
                     f"received={message.channel.id} allowed={channel_id}",
                     flush=True,
                 )
@@ -10627,6 +10636,9 @@ async def start_discord_bot():
 
         # The independently powered ESP32 reads this command directly from Discord.
         if esp_command(command):
+            return
+        if message.channel.id == channel_id and await instagram_watch.handle_command(command):
+            await message.reply("Đã dừng chuông và nhắc lại cho tin Instagram này.", mention_author=False)
             return
         if command.casefold() in ALARM_STOP and message.channel.id == channel_id:
             await message.reply(await stop_alarm_command(), mention_author=False)
@@ -10651,7 +10663,7 @@ async def start_discord_bot():
 
         if command.casefold() in {"!join", "!leave"}:
             print(
-                f"Jarvis: Discord nhận voice command {command.casefold()} "
+                f"TOD: Discord nhận voice command {command.casefold()} "
                 f"từ user={message.author.id} guild="
                 f"{getattr(getattr(message, 'guild', None), 'id', None)}",
                 flush=True,
@@ -10676,12 +10688,12 @@ async def start_discord_bot():
                     return
             except Exception as error:
                 print(
-                    "Jarvis: Discord voice command thất bại: "
+                    "TOD: Discord voice command thất bại: "
                     f"{type(error).__name__}: {error}",
                     flush=True,
                 )
                 await message.reply(
-                    "❌ Jarvis chưa thể kết nối voice: "
+                    "❌ TOD chưa thể kết nối voice: "
                     f"`{type(error).__name__}: {redact_sensitive(str(error))}`",
                     mention_author=False,
                 )
@@ -10724,7 +10736,7 @@ async def start_discord_bot():
                 message.author.id, message.channel.id,
             )
             await message.reply(
-                "⛔ Jarvis từ chối đọc bí mật hoặc xóa vĩnh viễn qua Discord.",
+                "⛔ TOD từ chối đọc bí mật hoặc xóa vĩnh viễn qua Discord.",
                 mention_author=False,
             )
             return
@@ -10780,7 +10792,7 @@ async def start_discord_bot():
         if command.lower() in {
             "thoát", "thoat", "exit", "quit",
         }:
-            response_text = "Lệnh thoát từ Discord bị khóa. Hãy thoát Jarvis trực tiếp trên Ubuntu."
+            response_text = "Lệnh thoát từ Discord bị khóa. Hãy thoát TOD trực tiếp trên Ubuntu."
             CORE.conversation.add("discord", "assistant", response_text)
             await message.reply(
                 response_text,
@@ -10805,7 +10817,7 @@ async def start_discord_bot():
         # Sleep sâu làm mạng/Jarvis tạm dừng, nên Discord phải xác nhận trước.
         if is_deep_sleep_command(command):
             deep_sleep_message = (
-                "😴 Jarvis sẽ đưa Ubuntu vào Sleep sâu. Nhạc và chương trình sẽ tạm dừng."
+                "😴 TOD sẽ đưa Ubuntu vào Sleep sâu. Nhạc và chương trình sẽ tạm dừng."
             )
             CORE.conversation.add("discord", "assistant", deep_sleep_message)
             await message.reply(
@@ -10820,7 +10832,7 @@ async def start_discord_bot():
         # Sleep màn hình không suspend hệ thống nên Discord/Jarvis vẫn hoạt động.
         if is_screen_sleep_command(command):
             screen_sleep_message = (
-                "🌙 Jarvis sẽ tắt màn hình. Nhạc và Discord vẫn tiếp tục chạy."
+                "🌙 TOD sẽ tắt màn hình. Nhạc và Discord vẫn tiếp tục chạy."
             )
             CORE.conversation.add("discord", "assistant", screen_sleep_message)
             await message.reply(
@@ -10848,7 +10860,7 @@ async def start_discord_bot():
                 if risk != "sensitive":
                     CORE.conversation.add("discord", "assistant", response_text)
                 response_view = None
-                if response_text.startswith("🧰 **JARVIS CÓ THỂ"):
+                if response_text.startswith("🧰 **TOD CÓ THỂ"):
                     response_view = DiscordHelpCategoryView(owner_id)
                 else:
                     help_match = re.match(
@@ -10884,18 +10896,18 @@ async def start_discord_bot():
                 for chunk in chunks[1:]:
                     await message.channel.send(chunk)
             else:
-                CORE.conversation.add("discord", "assistant", "✅ Jarvis đã xử lý lệnh.")
+                CORE.conversation.add("discord", "assistant", "✅ TOD đã xử lý lệnh.")
                 await message.reply(
-                    "✅ Jarvis đã xử lý lệnh.",
+                    "✅ TOD đã xử lý lệnh.",
                     mention_author=False,
                 )
         except Exception as error:
-            print(f"Jarvis: Lỗi Discord command: {error}")
+            print(f"TOD: Lỗi Discord command: {error}")
             CORE.conversation.add(
-                "discord", "assistant", "❌ Jarvis gặp lỗi khi xử lý lệnh."
+                "discord", "assistant", "❌ TOD gặp lỗi khi xử lý lệnh."
             )
             await message.reply(
-                "❌ Jarvis gặp lỗi khi xử lý lệnh. Xem Terminal Ubuntu để biết chi tiết.",
+                "❌ TOD gặp lỗi khi xử lý lệnh. Xem Terminal Ubuntu để biết chi tiết.",
                 mention_author=False,
             )
 
@@ -10903,12 +10915,12 @@ async def start_discord_bot():
         await client.start(token)
         return True
     except discord.LoginFailure:
-        print("Jarvis: DISCORD_TOKEN không hợp lệ. Hãy kiểm tra/reset token.")
+        print("TOD: DISCORD_TOKEN không hợp lệ. Hãy kiểm tra/reset token.")
         return False
     except asyncio.CancelledError:
         raise
     except Exception as error:
-        print(f"Jarvis: Không thể kết nối Discord: {error}")
+        print(f"TOD: Không thể kết nối Discord: {error}")
         return True
     finally:
         if not client.is_closed():
@@ -10925,12 +10937,12 @@ async def supervise_discord_bot():
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            print(f"Jarvis: Lỗi vòng kết nối Discord: {error}")
+            print(f"TOD: Lỗi vòng kết nối Discord: {error}")
             should_retry = True
         if not should_retry:
             return
         print(
-            "Jarvis: Sẽ thử kết nối lại Discord sau "
+            "TOD: Sẽ thử kết nối lại Discord sau "
             f"{DISCORD_RECONNECT_DELAY_SECONDS} giây."
         )
         await asyncio.sleep(DISCORD_RECONNECT_DELAY_SECONDS)
@@ -10976,7 +10988,7 @@ def acquire_instance_lock():
             if lock_file is not None:
                 lock_file.close()
             print(
-                "Jarvis: Một phiên Jarvis khác đang chạy. "
+                "TOD: Một phiên TOD khác đang chạy. "
                 "Đã dừng phiên mới để tránh trùng lịch Sleep sâu."
             )
             return False
@@ -10985,7 +10997,7 @@ def acquire_instance_lock():
             if lock_file is not None:
                 lock_file.close()
 
-    print(f"Jarvis: Không thể tạo khóa tiến trình: {last_error}")
+    print(f"TOD: Không thể tạo khóa tiến trình: {last_error}")
     return False
 
 async def main():
@@ -10995,7 +11007,7 @@ async def main():
 
     print()
     print("=" * 60)
-    print(f"            JARVIS v{VERSION}")
+    print(f"            TOD v{VERSION}")
     print("=" * 60)
 
     # Khi chạy trực tiếp trong Terminal, stdin là TTY và Jarvis giữ nguyên
@@ -11011,8 +11023,8 @@ async def main():
     if interactive_terminal:
         jarvis_say('Sẵn sàng. Gõ "help" để xem lệnh.')
     else:
-        print("Jarvis: Đang chạy nền bằng systemd. Terminal input đã tắt.")
-        print("Jarvis: Discord vẫn tiếp tục nhận lệnh.")
+        print("TOD: Đang chạy nền bằng systemd. Terminal input đã tắt.")
+        print("TOD: Discord vẫn tiếp tục nhận lệnh.")
 
     from jarvis_core.resume import watch_resume
     async def resume_channel():
@@ -11024,6 +11036,8 @@ async def main():
     resume_task = asyncio.create_task(watch_resume(send_resume_wol, resume_channel))
     discord_task = asyncio.create_task(supervise_discord_bot())
     reminder_task = asyncio.create_task(reminder_dispatch_loop())
+    instagram_task = asyncio.create_task(monitor_instagram(
+        sys.modules[__name__], lambda: asyncio.to_thread(TAB_INVENTORY.instagram_status), instagram_watch))
     gmail_task = asyncio.create_task(gmail_monitor_loop())
     gmail_digest_task = asyncio.create_task(digest_loop(sys.modules[__name__]))
     codex_cleanup_task = asyncio.create_task(codex_screenshot_cleanup_loop())
@@ -11034,10 +11048,10 @@ async def main():
                 await asyncio.sleep(delay)
             try:
                 await asyncio.to_thread(CORE.local_ai.warmup)
-                print(f"Jarvis: AI local {CORE.local_ai.model} đã nạp sẵn.", flush=True)
+                print(f"TOD: AI local {CORE.local_ai.model} đã nạp sẵn.", flush=True)
                 return
             except RuntimeError as error:
-                print(f"Jarvis: AI local chưa nạp sẵn: {error}", flush=True)
+                print(f"TOD: AI local chưa nạp sẵn: {error}", flush=True)
 
     local_ai_warmup_task = asyncio.create_task(warm_local_ai())
     voice_task = None
@@ -11057,7 +11071,7 @@ async def main():
                     VOICE_DEVICE_COMMANDS,
                 ))
                 print(
-                    "Jarvis: Điều khiển bằng vỗ tay đã tắt. Đang nghe chính xác "
+                    "TOD: Điều khiển bằng vỗ tay đã tắt. Đang nghe chính xác "
                     "'bật thiết bị' hoặc 'tắt thiết bị' bằng "
                     f"{'INMP441 trên ESP32' if VOICE_AUDIO_FROM_ESP32 else 'microphone máy tính'}."
                 )
@@ -11077,14 +11091,14 @@ async def main():
                     capture_commands=VOICE_COMMAND_CAPTURE_ENABLED,
                 ))
                 print(
-                    "Jarvis: Cảm biến vỗ tay đã bật "
+                    "TOD: Cảm biến vỗ tay đã bật "
                     f"(ESP32: {VOICE_TRIGGER_SERIAL_PORT or 'tắt'}; "
                     f"vỗ tay 2 lần; giọng nói: "
                     f"{'bật' if VOICE_COMMAND_CAPTURE_ENABLED else 'tắt'})."
                 )
         else:
             print(
-                "Jarvis: Cảm biến âm thanh chưa sẵn sàng; "
+                "TOD: Cảm biến âm thanh chưa sẵn sàng; "
                 f"thiếu model tại {VOICE_TRIGGER_MODEL_PATH} hoặc thiếu parec."
             )
 
@@ -11130,7 +11144,7 @@ async def main():
 
                 except Exception as error:
                     print()
-                    print("Jarvis: Có lỗi:")
+                    print("TOD: Có lỗi:")
                     print(error)
 
         else:
@@ -11145,6 +11159,8 @@ async def main():
         unlock_task.cancel()
         resume_task.cancel()
         await asyncio.gather(unlock_task, resume_task, return_exceptions=True)
+        instagram_task.cancel()
+        await asyncio.gather(instagram_task, return_exceptions=True)
         await stop_ipc_server()
         await stop_discord_bot()
 

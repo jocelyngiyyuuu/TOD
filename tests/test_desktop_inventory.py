@@ -117,7 +117,7 @@ class TabInventoryTests(unittest.TestCase):
         ):
             self.assertTrue(jarvis.list_open_tabs())
         self.assertIn("YouTube", jarvis.last_command_response)
-        self.assertIn("Chỉ thấy tab Chrome Jarvis", jarvis.last_command_response)
+        self.assertIn("Chỉ thấy tab Chrome TOD", jarvis.last_command_response)
 
     def test_no_connected_browser_gives_setup_instruction(self):
         with patch.object(jarvis.TAB_INVENTORY, "snapshot", return_value={

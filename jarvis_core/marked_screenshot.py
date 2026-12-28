@@ -61,7 +61,7 @@ def detect_added_red_marker_rgb(original, marked, width, height):
     large_change_ratio = sampled_large_changes / sample_count
     if average_difference > 28 or large_change_ratio > 0.30:
         raise MarkedScreenshotError(
-            "Ảnh gửi lại không phải bản chỉnh sửa của ảnh Jarvis vừa gửi."
+            "Ảnh gửi lại không phải bản chỉnh sửa của ảnh TOD vừa gửi."
         )
     noise_index = min(sample_count - 1, int(sample_count * 0.99))
     noise_level = sampled_differences[noise_index]

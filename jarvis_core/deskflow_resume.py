@@ -39,7 +39,7 @@ def reconnect(expected):
     subprocess.run(["/usr/bin/systemd-run", "--user", "--collect", "--quiet",
                     "--unit=deskflow-resume-" + str(time.monotonic_ns()), *command],
                    check=True, timeout=8)
-    print("Jarvis: restarted Deskflow after resume.", flush=True)
+    print("TOD: restarted Deskflow after resume.", flush=True)
 
 
 async def refresh_deskflow():
@@ -52,4 +52,4 @@ async def refresh_deskflow():
             await asyncio.sleep(2)
         await asyncio.to_thread(reconnect, previous)
     except (OSError, subprocess.SubprocessError) as exc:
-        print("Jarvis: Deskflow refresh failed", type(exc).__name__, flush=True)
+        print("TOD: Deskflow refresh failed", type(exc).__name__, flush=True)

@@ -28,7 +28,7 @@ def main():
     destination = directory / f"{HOST_NAME}.json"
     payload = {
         "name": HOST_NAME,
-        "description": "Local Jarvis Chrome tab bridge",
+        "description": "Local TOD Chrome tab bridge",
         "path": str(host),
         "type": "stdio",
         "allowed_origins": [f"chrome-extension://{extension_id()}/"],

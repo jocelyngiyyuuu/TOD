@@ -129,5 +129,5 @@ async def run_ai(host, command, *, source, read_only):
     if match:
         host._remember_command_suggestion(source, match.group(1))
     host.set_command_response(answer)
-    print(f"Jarvis: {answer}")
+    print(f"TOD: {answer}")
     return True

@@ -19,4 +19,4 @@ def send_request(socket_path, request, *, on_progress=None, timeout=120):
                 if not payload.get("ok"):
                     raise RuntimeError(payload.get("response", "Lệnh thất bại."))
                 return payload["response"]
-    raise RuntimeError("Jarvis nền đã đóng kết nối.")
+    raise RuntimeError("TOD nền đã đóng kết nối.")

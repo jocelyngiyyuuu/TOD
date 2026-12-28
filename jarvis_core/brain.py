@@ -17,7 +17,7 @@ class Intent:
 class NaturalLanguageRouter:
     """Map flexible Vietnamese phrases to stable internal intents."""
 
-    _POLITE_PREFIX = re.compile(r"^(jarvis[ ,]+)?(hay|vui long|lam on|giup toi|ban co the)\s+")
+    _POLITE_PREFIX = re.compile(r"^((?:tod|jarvis)[ ,]+)?(hay|vui long|lam on|giup toi|ban co the)\s+")
 
     def normalize_command(self, command):
         original = str(command).strip()
@@ -157,7 +157,7 @@ class NaturalLanguageRouter:
             return Intent("files.stale_downloads", 0.98, {"days": 30, "limit": 20})
         if plain in {"quet file co the don", "file co the xoa", "don dep file", "file rac"}:
             return Intent("files.cleanup_candidates", 0.98, {"limit": 15})
-        if plain in {"file dang duoc su dung", "file dang chay", "jarvis dang dung file nao"}:
+        if plain in {"file dang duoc su dung", "file dang chay", "tod dang dung file nao", "jarvis dang dung file nao"}:
             return Intent("files.open", 0.98, {"limit": 20})
         analyze_file = re.match(r"^(?:phan tich|kiem tra) file\s+(.+)$", plain)
         if analyze_file:

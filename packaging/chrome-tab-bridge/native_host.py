@@ -75,7 +75,7 @@ def handle_connection(connection):
         request = json.loads(line)
     except (UnicodeDecodeError, ValueError):
         return
-    if not isinstance(request, dict) or request.get("action") not in {"list", "close"}:
+    if not isinstance(request, dict) or request.get("action") not in {"list", "close", "ig_status"}:
         return
     request_id = uuid.uuid4().hex
     send_native({**request, "request_id": request_id})

@@ -10,4 +10,4 @@ sed "s|@PROJECT_DIR@|$PROJECT_DIR|g" "$PROJECT_DIR/packaging/jarvis.desktop.in" 
 chmod 755 "$PROJECT_DIR/scripts/launch-jarvis-gui.sh" "$PROJECT_DIR/scripts/repair-jarvis-env.sh"
 chmod 644 "$DESKTOP_FILE"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPLICATIONS_DIR" || true
-printf 'Đã cài biểu tượng Jarvis: %s\n' "$DESKTOP_FILE"
+printf 'Đã cài biểu tượng TOD: %s\n' "$DESKTOP_FILE"

@@ -48,7 +48,7 @@ __PLAYER__
 foreach($auto in @($false,$true)){
  $id=if($auto){$name}else{$name+'-Open'}
  $t=$svc.NewTask(0)
- $t.RegistrationInfo.Description='Jarvis Google Docs launcher for the current Windows user'
+ $t.RegistrationInfo.Description='TOD Google Docs launcher for the current Windows user'
  $t.Principal.UserId=$user
  $t.Principal.LogonType=3
  $t.Principal.RunLevel=0
@@ -126,5 +126,5 @@ def control(action, user, host):
     if not lines or lines[0] not in ("enabled", "disabled"):
         raise OSError("Unexpected task status")
     state = "đang bật" if lines[0] == "enabled" else "đang tắt"
-    last = f" Lần mở gần nhất qua Jarvis là {lines[1]}." if len(lines) > 1 else ""
+    last = f" Lần mở gần nhất qua TOD là {lines[1]}." if len(lines) > 1 else ""
     return f"Lịch mở tài liệu khi đăng nhập Windows lần đầu mỗi ngày {state}.{last}"

@@ -40,6 +40,9 @@ class AlarmTests(IsolatedAsyncioTestCase):
             self.assertTrue(alarm.esp_command("bật quạt sau 5p"))
 
     def test_commands(self):
+        self.assertTrue(alarm.esp_command(" BẬT PC "))
+        self.assertFalse(alarm.esp_command("bật hai máy"))
+        self.assertFalse(alarm.esp_command("bật pc sau 5p"))
         for text in ["Mở máy lúc 9h30 và bật báo thức", "bật lúc 8h", "hủy lịch bật", "lịch bật"]:
             self.assertTrue(alarm.esp_command(text))
         self.assertFalse(alarm.esp_command("tắt pc"))

@@ -13,6 +13,6 @@ fi
 if [[ -f "$PROJECT_DIR/requirements.txt" ]]; then
     "$VENV_DIR/bin/python" -m pip install -r "$PROJECT_DIR/requirements.txt"
 else
-    printf '%s\n' "Không tìm thấy requirements.txt; .venv đã được tạo nhưng dependency Jarvis cần được cài thủ công." >&2
+    printf '%s\n' "Không tìm thấy requirements.txt; .venv đã được tạo nhưng dependency TOD cần được cài thủ công." >&2
     exit 2
 fi

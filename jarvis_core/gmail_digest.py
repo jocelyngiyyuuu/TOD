@@ -182,12 +182,12 @@ async def digest_loop(host):
         try:
             result = await send_due_digest(host)
             if result["status"] == "sent":
-                print(f"Jarvis: Đã gửi tổng kết Gmail ngày {result['day']} qua Discord (không đọc).")
+                print(f"TOD: Đã gửi tổng kết Gmail ngày {result['day']} qua Discord (không đọc).")
         except asyncio.CancelledError:
             raise
         except Exception:
             # Do not print private subjects or model output on failures.
-            print("Jarvis: Chưa gửi được tổng kết Gmail; sẽ thử lại.")
+            print("TOD: Chưa gửi được tổng kết Gmail; sẽ thử lại.")
         await asyncio.sleep(60)
 
 

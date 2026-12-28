@@ -319,7 +319,7 @@ class VoiceTriggerEngine:
                 continue
             self.serial_connection = connection
             print(
-                f"Jarvis: Đã kết nối cảm biến ESP32 tại {device}.",
+                f"TOD: Đã kết nối cảm biến ESP32 tại {device}.",
                 flush=True,
             )
             return connection
@@ -434,7 +434,7 @@ class VoiceTriggerEngine:
             )
             if wake_only:
                 print(
-                    "Jarvis: VOICE_TRIGGER chế độ đánh thức màn hình đã sẵn sàng.",
+                    "TOD: VOICE_TRIGGER chế độ đánh thức màn hình đã sẵn sàng.",
                     flush=True,
                 )
             process = self._start_capture()
@@ -487,7 +487,7 @@ class VoiceTriggerEngine:
                 if now - self.serial_error_logged_at >= 5.0:
                     self.serial_error_logged_at = now
                     print(
-                        "Jarvis: Chưa thể đọc cảm biến ESP32 tại "
+                        "TOD: Chưa thể đọc cảm biến ESP32 tại "
                         f"{self.serial_port}: {error}",
                         flush=True,
                     )
@@ -720,7 +720,7 @@ class VoiceTriggerEngine:
                 )
                 if command is not None:
                     print(
-                        "Jarvis: VOICE candidate="
+                        "TOD: VOICE candidate="
                         f"{recognized} matched={matched_phrase} "
                         f"canonical={command} "
                         f"confidence={min_confidence:.2f} "
@@ -731,12 +731,12 @@ class VoiceTriggerEngine:
                     )
                 elif recognized:
                     print(
-                        f"Jarvis: VOICE heard={recognized} accepted=0",
+                        f"TOD: VOICE heard={recognized} accepted=0",
                         flush=True,
                     )
                 elif forced_endpoint:
                     print(
-                        "Jarvis: VOICE window=4.0s heard=<empty> accepted=0",
+                        "TOD: VOICE window=4.0s heard=<empty> accepted=0",
                         f" rms={completed_max_rms:.0f} peak={completed_peak}",
                         flush=True,
                     )
@@ -773,7 +773,7 @@ async def run_voice_trigger_loop(
         if not trigger or engine.stop_event.is_set():
             return
         action = "đang nghe lệnh..." if capture_commands else "đã nhận từ ESP32."
-        print(f"Jarvis: VOICE_TRIGGER detected={trigger}; {action}", flush=True)
+        print(f"TOD: VOICE_TRIGGER detected={trigger}; {action}", flush=True)
         if trigger_callback is not None and await trigger_callback(trigger):
             await asyncio.sleep(0.8)
             continue
@@ -794,13 +794,13 @@ async def run_voice_trigger_loop(
         await asyncio.sleep(0.15)
         pcm_data = await asyncio.to_thread(engine.capture_command)
         if getattr(engine, "last_capture_paused", False):
-            print("Jarvis: VOICE_TRIGGER đã được tạm dừng.", flush=True)
+            print("TOD: VOICE_TRIGGER đã được tạm dừng.", flush=True)
             await asyncio.sleep(0.2)
             continue
         if engine.last_capture_cancelled:
             cancel_trigger = getattr(engine, "last_cancel_trigger", None) or "impulse"
             print(
-                "Jarvis: VOICE_TRIGGER phiên nghe đã bị hủy "
+                "TOD: VOICE_TRIGGER phiên nghe đã bị hủy "
                 f"bằng {cancel_trigger}.",
                 flush=True,
             )
@@ -813,7 +813,7 @@ async def run_voice_trigger_loop(
             await command_callback(command, trigger)
         else:
             print(
-                "Jarvis: VOICE_TRIGGER không nhận được câu lệnh rõ ràng.",
+                "TOD: VOICE_TRIGGER không nhận được câu lệnh rõ ràng.",
                 flush=True,
             )
             if unrecognized_callback is not None:
@@ -832,7 +832,7 @@ async def run_exact_voice_command_loop(engine, command_callback, commands):
             )
         except (OSError, ValueError) as error:
             engine._stop_serial()
-            print(f"Jarvis: Luồng âm thanh ESP32 bị gián đoạn: {error}", flush=True)
+            print(f"TOD: Luồng âm thanh ESP32 bị gián đoạn: {error}", flush=True)
             await asyncio.sleep(0.5)
             continue
         if engine.stop_event.is_set():
@@ -840,7 +840,7 @@ async def run_exact_voice_command_loop(engine, command_callback, commands):
         if not command:
             await asyncio.sleep(0.2)
             continue
-        print(f"Jarvis: VOICE_DEVICE_COMMAND exact={command}", flush=True)
+        print(f"TOD: VOICE_DEVICE_COMMAND exact={command}", flush=True)
         await command_callback(command)
         # Drop the remainder of the same utterance before accepting another
         # device command.  This especially avoids a second PC shutdown attempt

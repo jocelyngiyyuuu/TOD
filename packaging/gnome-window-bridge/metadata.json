@@ -1,6 +1,6 @@
 {
   "uuid": "jarvis-window-bridge@local",
-  "name": "Jarvis Window Bridge",
-  "description": "Expose local GNOME window identity and close actions to Jarvis.",
+  "name": "TOD Window Bridge",
+  "description": "Expose local GNOME window identity and close actions to TOD.",
   "shell-version": ["50"]
 }

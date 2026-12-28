@@ -101,3 +101,13 @@ class TabInventory:
                 return True
             time.sleep(0.1)
         return False
+
+    def instagram_status(self):
+        active = []
+        for bridge in self._bridges():
+            result = self._request(bridge, {"action": "ig_status"})
+            if result and result.get("ok") is True and result.get("status") != "off":
+                active.append(result.get("status"))
+        if len(active) != 1:
+            return None
+        return {"read": False, "unread": True}.get(active[0]) if isinstance(active[0], str) else None

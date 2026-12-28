@@ -18,6 +18,7 @@ class DialoguePolicyTests(unittest.TestCase):
     def test_polite_requests_preserve_target_and_query_accents(self):
         cases = {
             'Jarvis ơi, bạn mở YouTube giúp mình với nhé.': 'mở YouTube',
+            'TOD ơi, bạn mở YouTube giúp mình với nhé.': 'mở YouTube',
             'Bạn tìm tài liệu Báo cáo NWC trong Downloads giúp mình nhé.': 'tìm tài liệu Báo cáo NWC trong Downloads',
             'Cho mình nghe bài thứ hai nhé.': 'mở video thứ hai',
             'Không, mở cái thứ ba giúp mình.': 'mở cái thứ ba',

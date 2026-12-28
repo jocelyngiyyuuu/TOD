@@ -8,23 +8,23 @@ REPAIR_SCRIPT="$PROJECT_DIR/scripts/repair-jarvis-env.sh"
 
 show_error() {
     if command -v zenity >/dev/null 2>&1; then
-        zenity --error --title="Jarvis" --text="$1"
+        zenity --error --title="TOD" --text="$1"
     else
-        printf 'Jarvis: %s\n' "$1" >&2
+        printf 'TOD: %s\n' "$1" >&2
     fi
 }
 
 if [[ ! -x "$VENV_PYTHON" ]]; then
     if command -v zenity >/dev/null 2>&1 && zenity --question \
-        --title="Sửa chữa Jarvis" \
-        --text="Môi trường .venv đang thiếu. Bạn có muốn tạo lại môi trường Jarvis ngay bây giờ không?" \
+        --title="Sửa chữa TOD" \
+        --text="Môi trường .venv đang thiếu. Bạn có muốn tạo lại môi trường TOD ngay bây giờ không?" \
         --ok-label="Tạo lại" --cancel-label="Để sau"; then
         "$REPAIR_SCRIPT" || {
             show_error "Không thể tạo lại .venv. Hãy mở Terminal và chạy scripts/repair-jarvis-env.sh để xem lỗi."
             exit 1
         }
     else
-        show_error "Jarvis cần được cài đặt hoặc sửa chữa vì thiếu .venv."
+        show_error "TOD cần được cài đặt hoặc sửa chữa vì thiếu .venv."
         exit 1
     fi
 fi
@@ -39,7 +39,7 @@ if ! "$SYSTEM_PYTHON" -c "import gi; gi.require_version('Gtk','4.0'); from gi.re
     exit 1
 fi
 
-# Jarvis nền là chủ sở hữu Discord, TTS và các lịch tác vụ. Khởi động service
+# TOD nền là chủ sở hữu Discord, TTS và các lịch tác vụ. Khởi động service
 # không mở Terminal; khóa một-instance trong jarvis.py ngăn chạy trùng.
 if systemctl --user cat jarvis.service >/dev/null 2>&1; then
     systemctl --user start jarvis.service || true

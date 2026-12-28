@@ -55,7 +55,7 @@ def main():
         wait_for_mount(args.mount_point)
         wake_pc()
     except (KeyError, ValueError, OSError) as error:
-        print(f"Jarvis PC wake: {error}", file=sys.stderr)
+        print(f"TOD PC wake: {error}", file=sys.stderr)
         return 1
     return 0
 

@@ -35,7 +35,7 @@ OUTPUT_FILE = TTS_DIR / "output.wav"
 # LOAD MODEL - CHỈ LOAD 1 LẦN
 # ==========================================================
 
-print("Jarvis TTS: Đang tải model...", flush=True)
+print("TOD TTS: Đang tải model...", flush=True)
 
 def find_cached_onnx_model():
     """Find a complete local VieNeu ONNX snapshot without contacting HF."""
@@ -65,7 +65,7 @@ tts = Vieneu(
     onnx_dir=str(find_cached_onnx_model()),
 )
 
-print("Jarvis TTS: Model đã sẵn sàng.", flush=True)
+print("TOD TTS: Model đã sẵn sàng.", flush=True)
 
 
 # ==========================================================
@@ -78,7 +78,7 @@ def speak(text, *, play_local=True):
     if not text:
         return
 
-    print(f"Jarvis TTS: {text}", flush=True)
+    print(f"TOD TTS: {text}", flush=True)
 
     try:
         chunks = split_text_for_tts(text)
@@ -114,7 +114,7 @@ def speak(text, *, play_local=True):
         tts.save(audio, str(OUTPUT_FILE))
         duration = len(audio) / getattr(tts, "sample_rate", 48000)
         print(
-            f"Jarvis TTS: {duration:.1f}s "
+            f"TOD TTS: {duration:.1f}s "
             f"({len(chunks)} đoạn, {sum(frame_limits)} frames)",
             flush=True,
         )
@@ -122,7 +122,7 @@ def speak(text, *, play_local=True):
             play_wav(OUTPUT_FILE)
 
     except Exception as error:
-        print(f"Jarvis TTS ERROR: {error}", flush=True)
+        print(f"TOD TTS ERROR: {error}", flush=True)
 
 
 # ==========================================================
@@ -141,7 +141,7 @@ if __name__ == "__main__":
     # VieNeu không load lại giữa các câu.
     else:
         print(
-            "Jarvis TTS: Worker đang chờ nội dung...",
+            "TOD TTS: Worker đang chờ nội dung...",
             flush=True,
         )
 
@@ -155,7 +155,7 @@ if __name__ == "__main__":
 
                 if text == "__EXIT__":
                     print(
-                        "Jarvis TTS: Đang tắt worker...",
+                        "TOD TTS: Đang tắt worker...",
                         flush=True,
                     )
                     break
@@ -174,6 +174,6 @@ if __name__ == "__main__":
             pass
 
         print(
-            "Jarvis TTS: Worker đã dừng.",
+            "TOD TTS: Worker đã dừng.",
             flush=True,
         )

@@ -224,8 +224,8 @@ class ManagedDesktopWindowTests(unittest.TestCase):
     def test_reused_desktop_window_id_is_not_closed(self):
         manager = FileWindowManager()
         manager.last_windows["terminal"] = {
-            "id": "0x2", "class": "org.gnome.Terminal", "title": "Jarvis Terminal",
-            "path": "Jarvis Terminal", "pid": 222,
+            "id": "0x2", "class": "org.gnome.Terminal", "title": "TOD Terminal",
+            "path": "TOD Terminal", "pid": 222,
         }
         with patch.object(manager, "list_windows", return_value=[
             {"id": "0x2", "class": "org.gnome.Nautilus", "title": "Downloads"},
@@ -239,10 +239,10 @@ class ManagedDesktopWindowTests(unittest.TestCase):
     def test_reused_desktop_pid_start_time_is_not_closed(self):
         manager = FileWindowManager()
         manager.last_windows["terminal"] = {
-            "id": "0x2", "class": "org.gnome.Terminal", "title": "Jarvis Terminal",
-            "path": "Jarvis Terminal", "pid": 222, "start_time": "100",
+            "id": "0x2", "class": "org.gnome.Terminal", "title": "TOD Terminal",
+            "path": "TOD Terminal", "pid": 222, "start_time": "100",
         }
-        current = {"id": "0x2", "class": "org.gnome.Terminal", "title": "Jarvis Terminal"}
+        current = {"id": "0x2", "class": "org.gnome.Terminal", "title": "TOD Terminal"}
         with patch.object(manager, "list_windows", return_value=[current]), patch.object(
             manager, "_window_pid", return_value=222
         ), patch.object(manager, "_process_start_time", return_value="200"), patch(
@@ -255,12 +255,12 @@ class ManagedDesktopWindowTests(unittest.TestCase):
     def test_desktop_title_substring_change_is_not_accepted(self):
         manager = FileWindowManager()
         manager.last_windows["terminal"] = {
-            "id": "0x2", "class": "org.gnome.Terminal", "title": "Jarvis Terminal",
-            "path": "Jarvis Terminal", "pid": 222, "start_time": "100",
+            "id": "0x2", "class": "org.gnome.Terminal", "title": "TOD Terminal",
+            "path": "TOD Terminal", "pid": 222, "start_time": "100",
         }
         current = {
             "id": "0x2", "class": "org.gnome.Terminal",
-            "title": "Unrelated Jarvis Terminal Window",
+            "title": "Unrelated TOD Terminal Window",
         }
         with patch.object(manager, "list_windows", return_value=[current]), patch.object(
             manager, "_window_pid", return_value=222
@@ -324,7 +324,7 @@ class ManagedDesktopWindowTests(unittest.TestCase):
             {"id": "0x2", "class": "org.gnome.Ptyxis", "title": "User Terminal"},
         ]):
             self.assertFalse(manager.track_opened_window(
-                "terminal", set(), timeout=0.01, expected_title="Jarvis Terminal"
+                "terminal", set(), timeout=0.01, expected_title="TOD Terminal"
             ))
 
 

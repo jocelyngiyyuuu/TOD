@@ -24,7 +24,7 @@ class JarvisCore:
         private = base_dir / ".jarvis_data"
         private.mkdir(mode=0o700, parents=True, exist_ok=True)
         if private.is_symlink():
-            raise ValueError("Jarvis data directory must not be a symbolic link")
+            raise ValueError("TOD data directory must not be a symbolic link")
         private.chmod(0o700)
         self.brain = NaturalLanguageRouter()
         self.memory = MemoryStore(base_dir / ".jarvis_data" / "memory.sqlite3")
@@ -71,7 +71,7 @@ class JarvisCore:
             )
             if not rows:
                 return "🧠 Tôi chưa có ký ức phù hợp."
-            return "🧠 **BỘ NHỚ JARVIS**\n" + "\n".join(
+            return "🧠 **BỘ NHỚ TOD**\n" + "\n".join(
                 f"#{row['id']} [{row['category']}] {row['content']}" for row in rows
             )
         if intent.name == "memory.update":
@@ -147,7 +147,7 @@ class JarvisCore:
         if not results:
             return (
                 f"🧹 {title}: không tìm thấy file riêng lẻ phù hợp trong phạm vi quét.\n\n"
-                "Jarvis chưa xóa dữ liệu. Hãy dùng `Khu vực chiếm chỗ` hoặc "
+                "TOD chưa xóa dữ liệu. Hãy dùng `Khu vực chiếm chỗ` hoặc "
                 "`Dung lượng thư mục ~/.cache` để xem thư mục nào đang lớn."
             )
         lines = [f"🧹 **{title}**", ""]
@@ -164,7 +164,7 @@ class JarvisCore:
                 ]
             )
         lines.append("")
-        lines.append("ℹ️ Báo cáo chỉ đọc; Jarvis chưa xóa bất kỳ file nào.")
+        lines.append("ℹ️ Báo cáo chỉ đọc; TOD chưa xóa bất kỳ file nào.")
         return "\n".join(lines)
 
     @staticmethod
@@ -213,6 +213,6 @@ class JarvisCore:
             )
             lines.extend(f"   • `{path}`" for path in group["paths"])
         lines.extend(
-            ["", "ℹ️ Jarvis so sánh SHA-256 nhưng chưa xóa file; hãy kiểm tra bản cần giữ."]
+            ["", "ℹ️ TOD so sánh SHA-256 nhưng chưa xóa file; hãy kiểm tra bản cần giữ."]
         )
         return "\n".join(lines)

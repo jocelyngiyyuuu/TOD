@@ -628,7 +628,7 @@ void setup() {
   startDiscordWake();
 
   Serial.println();
-  Serial.println("=== JARVIS ESP32 BRIDGE ===");
+  Serial.println("=== TOD ESP32 BRIDGE ===");
   Serial.printf("MIC: %s | USB CONFIG: %s | AC TX: GPIO%u | FAN TX: GPIO%u\n",
                 !kMicrophoneEnabled ? "OFF" : (microphoneReady ? "OK" : "FAILED"),
                 kUsbProvisioning ? "OPEN" : "LOCKED", kAcTransmitPin, kFanTransmitPin);

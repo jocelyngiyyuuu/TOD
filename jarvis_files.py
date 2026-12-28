@@ -59,7 +59,7 @@ def search_paths(keyword, max_results=MAX_RESULTS):
     results = []
 
     print()
-    print(f"Jarvis: Đang tìm '{keyword}' trong {SEARCH_ROOT} ...")
+    print(f"TOD: Đang tìm '{keyword}' trong {SEARCH_ROOT} ...")
     print()
 
     for root, dirs, files in os.walk(
@@ -129,13 +129,13 @@ def open_path(path):
     path = Path(path)
 
     if not path.exists():
-        print("Jarvis: File hoặc thư mục không còn tồn tại.")
+        print("TOD: File hoặc thư mục không còn tồn tại.")
         return False
 
     try:
         previous_ids = WINDOWS.snapshot_ids()
         if previous_ids is None:
-            print("Jarvis: Không thể xác minh danh sách cửa sổ; chưa mở đường dẫn.")
+            print("TOD: Không thể xác minh danh sách cửa sổ; chưa mở đường dẫn.")
             return False
         process = subprocess.Popen(
             ["xdg-open", str(path)],
@@ -149,14 +149,14 @@ def open_path(path):
                 previous_ids, file_manager_only=True, expected_pid=process.pid
             )
             print(
-                "Jarvis: Không xác minh được cửa sổ mới; đã hoàn tác."
+                "TOD: Không xác minh được cửa sổ mới; đã hoàn tác."
                 if rolled_back else
-                "Jarvis: Không xác minh được cửa sổ mới; không đóng bừa cửa sổ khác."
+                "TOD: Không xác minh được cửa sổ mới; không đóng bừa cửa sổ khác."
             )
             return False
 
         print()
-        print(f"Jarvis: Đã mở:")
+        print(f"TOD: Đã mở:")
         print(path)
         print()
 
@@ -165,7 +165,7 @@ def open_path(path):
     except Exception as error:
 
         print()
-        print("Jarvis: Không thể mở file.")
+        print("TOD: Không thể mở file.")
         print(f"Lỗi: {error}")
         print()
 
@@ -180,11 +180,11 @@ def show_results(results):
     print()
 
     if not results:
-        print("Jarvis: Không tìm thấy kết quả.")
+        print("TOD: Không tìm thấy kết quả.")
         print()
         return
 
-    print(f"Jarvis: Tìm thấy {len(results)} kết quả:")
+    print(f"TOD: Tìm thấy {len(results)} kết quả:")
     print()
 
     for index, result in enumerate(results, start=1):
@@ -212,7 +212,7 @@ def find_and_open(keyword):
     if not results:
 
         print()
-        print(f"Jarvis: Không tìm thấy '{keyword}'.")
+        print(f"TOD: Không tìm thấy '{keyword}'.")
         print()
 
         return
@@ -223,7 +223,7 @@ def find_and_open(keyword):
         result = results[0]
 
         print()
-        print("Jarvis: Tìm thấy:")
+        print("TOD: Tìm thấy:")
         print(result["path"])
         print()
 
@@ -236,20 +236,20 @@ def find_and_open(keyword):
     while True:
 
         choice = input(
-            "Jarvis: Chọn số cần mở (0 để hủy): "
+            "TOD: Chọn số cần mở (0 để hủy): "
         ).strip()
 
         if choice == "0":
 
             print()
-            print("Jarvis: Đã hủy.")
+            print("TOD: Đã hủy.")
             print()
 
             return
 
         if not choice.isdigit():
 
-            print("Jarvis: Hãy nhập một con số.")
+            print("TOD: Hãy nhập một con số.")
             continue
 
         number = int(choice)
@@ -262,7 +262,7 @@ def find_and_open(keyword):
 
             return
 
-        print("Jarvis: Số bạn chọn không hợp lệ.")
+        print("TOD: Số bạn chọn không hợp lệ.")
 
 
 # ============================================================
@@ -288,7 +288,7 @@ def open_direct_path(path_text):
     if not path.exists():
 
         print()
-        print("Jarvis: Đường dẫn không tồn tại:")
+        print("TOD: Đường dẫn không tồn tại:")
         print(path)
         print()
 
@@ -303,14 +303,14 @@ def open_direct_path(path_text):
         if home_root not in resolved_path.parents and resolved_path != home_root:
 
             print()
-            print("Jarvis: Không cho phép mở ngoài /home.")
+            print("TOD: Không cho phép mở ngoài /home.")
             print()
 
             return
 
     except Exception:
 
-        print("Jarvis: Không thể kiểm tra đường dẫn.")
+        print("TOD: Không thể kiểm tra đường dẫn.")
         return
 
     open_path(path)
@@ -331,7 +331,7 @@ def handle_command(command):
     ):
         if command_lower.startswith(prefix):
             _success, detail = WINDOWS.close_path(command[len(prefix):].strip())
-            print(f"Jarvis: {detail}")
+            print(f"TOD: {detail}")
             return True
 
     close_last = {
@@ -341,7 +341,7 @@ def handle_command(command):
     }
     if command_lower in close_last:
         _success, detail = WINDOWS.close_last(close_last[command_lower])
-        print(f"Jarvis: {detail}")
+        print(f"TOD: {detail}")
         return True
 
     # --------------------------------------------------------
@@ -356,7 +356,7 @@ def handle_command(command):
     }:
 
         print()
-        print("Jarvis: Đã thoát.")
+        print("TOD: Đã thoát.")
         print()
 
         return False
@@ -486,7 +486,7 @@ def handle_command(command):
     # --------------------------------------------------------
 
     print()
-    print("Jarvis: Tôi chưa hiểu lệnh đó.")
+    print("TOD: Tôi chưa hiểu lệnh đó.")
     print()
 
     print("Các lệnh hiện có:")
@@ -510,12 +510,12 @@ def main():
 
     print()
     print("=" * 60)
-    print("JARVIS FILE SYSTEM")
+    print("TOD FILE SYSTEM")
     print("=" * 60)
 
     print()
-    print("Jarvis: Hệ thống quản lý file đã hoạt động.")
-    print(f"Jarvis: Phạm vi truy cập: {SEARCH_ROOT}")
+    print("TOD: Hệ thống quản lý file đã hoạt động.")
+    print(f"TOD: Phạm vi truy cập: {SEARCH_ROOT}")
     print()
 
     print("Ví dụ:")
@@ -543,19 +543,19 @@ def main():
 
             print()
             print()
-            print("Jarvis: Đã thoát.")
+            print("TOD: Đã thoát.")
             break
 
         except EOFError:
 
             print()
-            print("Jarvis: Đã thoát.")
+            print("TOD: Đã thoát.")
             break
 
         except Exception as error:
 
             print()
-            print("Jarvis: Có lỗi xảy ra.")
+            print("TOD: Có lỗi xảy ra.")
             print(f"Lỗi: {error}")
             print()
 

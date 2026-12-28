@@ -337,7 +337,7 @@ class VoiceCommandSafetyTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(handled)
         wake.assert_called_once_with()
         engine.disarm_screen_wake.assert_called_once_with()
-        speak.assert_called_once_with("Jarvis đã bật màn hình.")
+        speak.assert_called_once_with("TOD đã bật màn hình.")
 
     async def test_disabled_clap_wake_does_not_consume_audio_gesture(self):
         engine = unittest.mock.Mock()
@@ -390,7 +390,7 @@ class VoiceCommandSafetyTests(unittest.IsolatedAsyncioTestCase):
             jarvis.asyncio, "sleep", new=AsyncMock()
         ) as sleep:
             await jarvis.announce_voice_ready("double_clap")
-        speak.assert_called_once_with("Jarvis đang nghe.")
+        speak.assert_called_once_with("TOD đang nghe.")
         sleep.assert_awaited_once_with(0.1)
 
     async def test_second_double_clap_cancels_listening_session(self):

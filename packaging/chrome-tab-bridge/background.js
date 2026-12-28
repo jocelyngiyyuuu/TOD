@@ -1,3 +1,4 @@
+importScripts("instagram.js");
 const HOST_NAME = 'local.jarvis.tab_bridge';
 let port = null;
 let retryTimer = null;
@@ -7,6 +8,12 @@ async function handleRequest(request) {
   if (typeof requestId !== 'string' || !/^[a-f0-9]{32}$/.test(requestId))
     return;
   try {
+    if (request.action === 'ig_status') {
+      const status = await instagramStatus();
+      await chrome.storage.session.set({igPoll: Date.now()});
+      port?.postMessage({request_id: requestId, ok: true, status});
+      return;
+    }
     if (request.action === 'list') {
       const tabs = await chrome.tabs.query({});
       port?.postMessage({request_id: requestId, ok: true, tabs: tabs.map(tab => ({

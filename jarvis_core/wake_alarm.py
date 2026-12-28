@@ -60,7 +60,7 @@ def esp_command(text):
     if text in {"bật quạt", "mở quạt", "tắt quạt", "bat quat", "mo quat", "tat quat",
                 "quay quạt", "quay quat"}:
         return os.getenv("ESP32_DISCORD_FAN_ENABLED") == "1"
-    return text in {"bật", "lịch bật", "lịch mở máy", "hủy lịch bật", "huỷ lịch bật",
+    return text in {"bật", "bật pc", "lịch bật", "lịch mở máy", "hủy lịch bật", "huỷ lịch bật",
                     "hủy lịch mở máy"} or text.startswith(("mở máy lúc", "bật lúc", "bật máy lúc"))
 
 
@@ -131,7 +131,7 @@ async def play_window(pw, locked):
                 if previous is not None and bell:
                     await cancel_bell(bell)
                     bell = None
-                    print("Jarvis: alarm audio decoding, locked =", locked, flush=True)
+                    print("TOD: alarm audio decoding, locked =", locked, flush=True)
                 previous = position
                 changed = time.monotonic()
             if time.monotonic() - changed > 12:
@@ -142,7 +142,7 @@ async def play_window(pw, locked):
     except (Error, asyncio.TimeoutError) as error:
         if not locked and page and page.is_closed():
             return False
-        print("Jarvis: local alarm", type(error).__name__, flush=True)
+        print("TOD: local alarm", type(error).__name__, flush=True)
         if not bell:
             bell = asyncio.create_task(fallback())
         if locked:
@@ -187,7 +187,7 @@ async def play():
             pactl("set-sink-mute", snapshot[0], "0")
         await youtube()
     except Exception as exc:
-        print("Jarvis: alarm fallback", type(exc).__name__, flush=True)
+        print("TOD: alarm fallback", type(exc).__name__, flush=True)
         await fallback()
     finally:
         if snapshot:
@@ -196,7 +196,7 @@ async def play():
                 pactl("set-sink-mute", sink, str(int(muted)))
                 pactl("set-sink-volume", sink, *levels)
             except (OSError, subprocess.SubprocessError):
-                print("Jarvis: could not restore alarm volume", flush=True)
+                print("TOD: could not restore alarm volume", flush=True)
 
 
 class WakeAlarm:
@@ -208,7 +208,7 @@ class WakeAlarm:
     async def handle_unlock(self):
         self.last_unlock = time.time()
         if await self.stop():
-            print("Jarvis: alarm stopped on Ubuntu unlock.", flush=True)
+            print("TOD: alarm stopped on Ubuntu unlock.", flush=True)
 
     async def watch_unlock(self):
         # Listen even before the ESP32 message arrives. Discord can reconnect
@@ -224,7 +224,7 @@ class WakeAlarm:
                     if line.strip().endswith(b"org.gnome.ScreenSaver.ActiveChanged (false,)"):
                         await self.handle_unlock()
             except OSError as exc:
-                print("Jarvis: unlock monitor", type(exc).__name__, flush=True)
+                print("TOD: unlock monitor", type(exc).__name__, flush=True)
             finally:
                 if process and process.returncode is None:
                     try:
@@ -249,10 +249,10 @@ class WakeAlarm:
             return
         STATE.write_text(str(due))
         if SKIP.exists() and SKIP.read_text().strip() == str(due):
-            print("Jarvis: skipped cancelled alarm.", flush=True)
+            print("TOD: skipped cancelled alarm.", flush=True)
             return
         if due <= self.last_unlock:
-            print("Jarvis: ignored alarm delivered after unlock.", flush=True)
+            print("TOD: ignored alarm delivered after unlock.", flush=True)
             return
         if not self.task or self.task.done():
             self.task = asyncio.create_task(play())
@@ -273,7 +273,7 @@ class WakeAlarm:
                     )
                     return
                 except Exception as error:
-                    print("Jarvis: alarm history", type(error).__name__, flush=True)
+                    print("TOD: alarm history", type(error).__name__, flush=True)
                     if getattr(error, "status", None) in (401, 403, 404):
                         return
 

@@ -56,7 +56,7 @@ HELP_CATEGORIES = {
     "system": {
         "title": "Hệ thống",
         "icon": "📊",
-        "description": "Theo dõi CPU, RAM, ổ đĩa, uptime và dịch vụ Jarvis.",
+        "description": "Theo dõi CPU, RAM, ổ đĩa, uptime và dịch vụ TOD.",
         "aliases": ("he thong", "system", "cpu", "ram"),
         "commands": (("Tình trạng máy", "tình trạng hệ thống"),),
     },
@@ -115,7 +115,7 @@ HELP_CATEGORIES = {
         "description": "Mở Gmail, tóm tắt cục bộ, nêu việc cần làm, đánh dấu đã đọc và báo thư mới qua Discord.",
         "aliases": ("gmail", "email", "mail", "thu dien tu"),
         "commands": (
-            ("Mở Gmail Jarvis", "mở gmail"),
+            ("Mở Gmail TOD", "mở gmail"),
             ("Tóm tắt thư chưa đọc và đánh dấu đã đọc", "tóm tắt gmail"),
             ("Tóm tắt thư chưa đọc", "tóm tắt gmail chưa đọc"),
             ("Kiểm tra thư mới", "gmail mới"),
@@ -162,26 +162,26 @@ HELP_CATEGORIES = {
             ("Mở VS Code", "mở vscode"),
             ("Đóng VS Code", "tắt vscode"),
             ("Mở Terminal", "mở terminal"),
-            ("Mở Codex và giao việc", "mở terminal bật codex để kiểm tra lỗi Jarvis"),
+            ("Mở Codex và giao việc", "mở terminal bật codex để kiểm tra lỗi TOD"),
             ("Nhập tiếp vào Codex", "codex: kiểm tra lỗi rồi chạy test"),
             ("Lệnh / trong Codex", "codex: /model"),
             ("Xem Codex và ảnh màn hình", "xem codex"),
             ("Nhấn Enter trong Codex", "codex nhấn enter"),
             ("Chọn lên/xuống trong Codex", "codex nhấn xuống"),
             ("Thoát menu hoặc ngắt lượt Codex", "codex nhấn esc"),
-            ("Tắt Codex Jarvis đang điều khiển", "tắt codex"),
-            ("Đóng Terminal Jarvis vừa mở", "tắt terminal"),
+            ("Tắt Codex TOD đang điều khiển", "tắt codex"),
+            ("Đóng Terminal TOD vừa mở", "tắt terminal"),
             ("Mở System Monitor", "mở system monitor"),
-            ("Đóng System Monitor Jarvis vừa mở", "tắt system monitor"),
+            ("Đóng System Monitor TOD vừa mở", "tắt system monitor"),
             ("Mở Downloads", "mở downloads"),
-            ("Đóng thư mục Jarvis vừa mở", "tắt downloads"),
+            ("Đóng thư mục TOD vừa mở", "tắt downloads"),
             ("Hiện desktop", "hiện desktop"),
             ("Đóng Chrome", "tắt chrome"),
             ("Xem mọi cửa sổ ứng dụng", "liệt kê cửa sổ"),
             ("Đóng một cửa sổ đã liệt kê", "tắt cửa sổ 2"),
             ("Xem tab Chrome", "liệt kê tab"),
             ("Đóng một tab Chrome", "tắt tab YouTube"),
-            ("Đóng mọi tab/app GUI; giữ Jarvis và Terminal", "tắt tất cả"),
+            ("Đóng mọi tab/app GUI; giữ TOD và Terminal", "tắt tất cả"),
         ),
     },
     "audio": {
@@ -289,7 +289,7 @@ RECENT_UPDATES = (
     ),
     (
         "Mặc định nhắn tin bằng Zalo học",
-        "Lệnh soạn/nhắn/gửi cho một người không cần nói lại nền tảng; Jarvis dùng Zalo Web trong Chrome học.",
+        "Lệnh soạn/nhắn/gửi cho một người không cần nói lại nền tảng; TOD dùng Zalo Web trong Chrome học.",
         "soạn tin nhắn cho Minh với nội dung test",
     ),
     (
@@ -329,7 +329,7 @@ RECENT_UPDATES = (
     ),
     (
         "Xác nhận lệnh gõ sai",
-        "Trả lời đúng/phải/ok để chạy lệnh Jarvis vừa gợi ý; lệnh nguy hiểm vẫn giữ lớp xác nhận Discord.",
+        "Trả lời đúng/phải/ok để chạy lệnh TOD vừa gợi ý; lệnh nguy hiểm vẫn giữ lớp xác nhận Discord.",
         "mở vscod",
     ),
     (
@@ -379,7 +379,7 @@ def resolve_help_category(value):
 
 
 def format_help_overview():
-    lines = ["🧰 **JARVIS CÓ THỂ LÀM GÌ?**", ""]
+    lines = ["🧰 **TOD CÓ THỂ LÀM GÌ?**", ""]
     for key, category in HELP_CATEGORIES.items():
         lines.append(
             f"{category['icon']} **{category['title']}** — {category['description']}"
@@ -403,7 +403,7 @@ def format_help_category(key):
 
 
 def format_recent_updates():
-    lines = ["✨ **JARVIS CÓ GÌ MỚI SAU UPDATE?**", ""]
+    lines = ["✨ **TOD CÓ GÌ MỚI SAU UPDATE?**", ""]
     for title, description, command in RECENT_UPDATES:
         lines.extend([f"**{title}**", f"• {description}", f"• Thử: `{command}`", ""])
     lines.append("Gõ `help` hoặc `khám phá chức năng` để xem toàn bộ khả năng.")

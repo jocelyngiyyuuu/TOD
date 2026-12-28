@@ -72,7 +72,7 @@ def human_size(value: float) -> str:
 
 class JarvisWindow(Gtk.ApplicationWindow):
     def __init__(self, app: Gtk.Application):
-        super().__init__(application=app, title="Jarvis")
+        super().__init__(application=app, title="TOD")
         self.set_default_size(1180, 760)
         self.set_size_request(900, 600)
         self.last_conversation_id = 0
@@ -81,7 +81,7 @@ class JarvisWindow(Gtk.ApplicationWindow):
         self.clap_wake_switch_updating = False
 
         header = Gtk.HeaderBar()
-        header.set_title_widget(Gtk.Label(label="Jarvis"))
+        header.set_title_widget(Gtk.Label(label="TOD"))
         self.set_titlebar(header)
 
         root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
@@ -173,7 +173,7 @@ class JarvisWindow(Gtk.ApplicationWindow):
         clap_row.append(self.clap_wake_enabled_switch)
         sidebar.append(clap_row)
 
-        self.service_label = Gtk.Label(label="● JarvisCore sẵn sàng", xalign=0)
+        self.service_label = Gtk.Label(label="● TOD sẵn sàng", xalign=0)
         self.service_label.add_css_class("status-good")
         sidebar.append(self.service_label)
         model = Gtk.Label(label=f"AI local: {CORE.local_ai.model}", xalign=0)
@@ -383,12 +383,12 @@ class JarvisWindow(Gtk.ApplicationWindow):
         source_names = {"gtk": "Ứng dụng", "discord": "Discord", "terminal": "Terminal", "notification": "Thông báo"}
         source = source_names.get(row["source"], row["source"])
         if row["role"] == "assistant":
-            self._append_chat(f"Jarvis · {source}\n{row['content']}", assistant=True)
+            self._append_chat(f"TOD · {source}\n{row['content']}", assistant=True)
         else:
             self._append_chat(f"Bạn · {source}\n{row['content']}")
 
     def _chat_page(self):
-        page = self._page("Trò chuyện với Jarvis", "Hỏi tự nhiên hoặc nhập một lệnh cho Ubuntu.")
+        page = self._page("Trò chuyện với TOD", "Hỏi tự nhiên hoặc nhập một lệnh cho Ubuntu.")
         scroll = Gtk.ScrolledWindow()
         self.chat_scroll = scroll
         scroll.add_css_class("content-scroll")
@@ -397,7 +397,7 @@ class JarvisWindow(Gtk.ApplicationWindow):
         self.chat_box.set_valign(Gtk.Align.END)
         scroll.set_child(self.chat_box)
         page.append(scroll)
-        welcome = self._card("Jarvis sẵn sàng. Các lệnh bộ nhớ, file và hệ thống được xử lý ngay trên máy.")
+        welcome = self._card("TOD sẵn sàng. Các lệnh bộ nhớ, file và hệ thống được xử lý ngay trên máy.")
         welcome.add_css_class("assistant-card")
         self.chat_box.append(welcome)
         composer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -511,7 +511,7 @@ class JarvisWindow(Gtk.ApplicationWindow):
         request_id = uuid.uuid4().hex
         self.chat_request_id = request_id
         started = time.monotonic()
-        stage = ["Đang kết nối Jarvis…"]
+        stage = ["Đang kết nối TOD…"]
 
         def tick():
             if self.chat_request_id != request_id:
@@ -581,7 +581,7 @@ class JarvisWindow(Gtk.ApplicationWindow):
         self._send_command_text(command)
 
     def _memory_page(self):
-        page = self._page("Bộ nhớ", "Thông tin Jarvis đã lưu trên máy.")
+        page = self._page("Bộ nhớ", "Thông tin TOD đã lưu trên máy.")
         controls = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.memory_entry = Gtk.Entry(placeholder_text="Nội dung cần ghi nhớ")
         self.memory_entry.set_hexpand(True)
@@ -613,7 +613,7 @@ class JarvisWindow(Gtk.ApplicationWindow):
             self.memory_list.remove(child)
         rows = CORE.memory.recall("", limit=50)
         if not rows:
-            self.memory_list.append(Gtk.Label(label="Jarvis chưa lưu thông tin nào.", xalign=0))
+            self.memory_list.append(Gtk.Label(label="TOD chưa lưu thông tin nào.", xalign=0))
             return
         for row in rows:
             item = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
@@ -1029,7 +1029,7 @@ class JarvisWindow(Gtk.ApplicationWindow):
                 )
             return (
                 "✅ Không phát hiện ứng viên dọn dẹp đáng kể. "
-                "Jarvis chưa thay đổi hoặc xóa dữ liệu."
+                "TOD chưa thay đổi hoặc xóa dữ liệu."
             )
 
         self._run_background(
@@ -1080,7 +1080,7 @@ class JarvisWindow(Gtk.ApplicationWindow):
         self._send_command_text(f"tắt đường dẫn {path}")
 
     def _system_page(self):
-        page = self._page("Hệ thống", "CPU, RAM, ổ đĩa và các dịch vụ của Jarvis.")
+        page = self._page("Hệ thống", "CPU, RAM, ổ đĩa và các dịch vụ của TOD.")
         top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         self.system_metrics = {}
         for key, title in (("cpu", "CPU"), ("ram", "RAM"), ("disk", "Ổ hệ thống"), ("uptime", "Uptime")):
@@ -1099,7 +1099,7 @@ class JarvisWindow(Gtk.ApplicationWindow):
             top.append(card)
         page.append(top)
 
-        service_heading = Gtk.Label(label="Dịch vụ Jarvis", xalign=0)
+        service_heading = Gtk.Label(label="Dịch vụ TOD", xalign=0)
         service_heading.add_css_class("section-title")
         page.append(service_heading)
         self.service_grid = Gtk.Grid(column_spacing=12, row_spacing=10)
@@ -1217,7 +1217,7 @@ class JarvisWindow(Gtk.ApplicationWindow):
             while child := self.service_grid.get_first_child():
                 self.service_grid.remove(child)
             service_rows = [
-                ("Jarvis nền", services["jarvis.service"]),
+                ("TOD nền", services["jarvis.service"]),
                 ("Discord", services["Discord"]),
                 ("Ollama", services["ollama.service"]),
                 ("IPC giao diện", services["IPC GTK"]),
@@ -1268,7 +1268,7 @@ class JarvisWindow(Gtk.ApplicationWindow):
     def _schedule_page(self):
         page = self._page("Lịch tác vụ", "Theo dõi lịch nguồn điện mà không làm gián đoạn Discord.")
         notice = self._card(
-            "Lịch Sleep và lịch tắt Windows PC hiện thuộc tiến trình Jarvis chạy nền. "
+            "Lịch Sleep và lịch tắt Windows PC hiện thuộc tiến trình TOD chạy nền. "
             "Dùng “sleep sâu sau 30p” hoặc “tắt PC sau 30p” để đặt lịch; dùng "
             "“lịch tắt PC” và “hủy lịch tắt PC” để xem hoặc hủy. Hãy tiếp tục "
             "đặt lịch qua Chat/Discord để tránh tạo hai bộ hẹn giờ độc lập."

@@ -14,7 +14,7 @@ from .text import normalize_text
 
 _OPEN = r"(?:mở|mo|mwor|bật|bat|chạy|chay)"
 _PREFIX = re.compile(
-    rf"^(?:(?:jarvis(?: ơi| oi)?[,!:]?|hãy|hay|vui lòng|vui long|"
+    rf"^(?:(?:(?:tod|jarvis)(?: ơi| oi)?[,!:]?|hãy|hay|vui lòng|vui long|"
     rf"bạn có thể|ban co the|bạn hãy|ban hay|bạn|ban|làm ơn|lam on|"
     rf"(?:giúp|giup|cho) (?:mình|minh|tôi|toi)|"
     rf"(?:tôi|toi|mình|minh) (?:muốn|muon|cần|can))\s+)*"
@@ -115,7 +115,7 @@ class CodexSession:
     def _require(self):
         session = self._session()
         if not session:
-            raise OSError('Chưa có phiên Codex do Jarvis quản lý. Hãy gửi: mở codex.')
+            raise OSError('Chưa có phiên Codex do TOD quản lý. Hãy gửi: mở codex.')
         return session
 
     def start(self, executable, directory, prompt):

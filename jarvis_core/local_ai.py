@@ -19,7 +19,7 @@ from .text import normalize_text
 SYSTEM_PROMPT = "/no_think\n" + CONVERSATION_STYLE + CAPABILITIES
 
 
-TOOL_ROUTER_PROMPT = """Bạn là bộ định tuyến an toàn cho Jarvis trên Ubuntu.
+TOOL_ROUTER_PROMPT = """Bạn là bộ định tuyến an toàn cho TOD trên Ubuntu.
 Chỉ trả về một JSON object, không markdown. Các action hợp lệ:
 - open_site: args gồm site (chatgpt, gmail, drive, calendar, github, google, chrome, zalo, youtube)
   và profile (study hoặc personal).
@@ -32,12 +32,12 @@ Chỉ trả về một JSON object, không markdown. Các action hợp lệ:
 - close_chrome: args gồm profile (study hoặc personal).
 - open_vscode, close_vscode, show_desktop: site và profile là chuỗi rỗng.
 - system_status: chỉ dùng khi người dùng hỏi rõ về tình trạng máy, CPU, RAM,
-  ổ đĩa hoặc uptime; không dùng cho câu hỏi về chức năng của Jarvis.
+  ổ đĩa hoặc uptime; không dùng cho câu hỏi về chức năng của TOD.
 - chat: khi người dùng hỏi kiến thức, trò chuyện, hoặc yêu cầu không nằm trong danh sách;
   site và profile là chuỗi rỗng, reply chứa câu trả lời tiếng Việt ngắn gọn.
 Không được tạo action shell, xóa file, tắt máy, sleep, hay hành động ngoài danh sách.
 Khi người dùng nói soạn/nhắn/gửi tin cho một người mà không nêu dịch vụ,
-Jarvis mặc định dùng Zalo Web trong Chrome học; không hỏi chọn Gmail hay profile.
+TOD mặc định dùng Zalo Web trong Chrome học; không hỏi chọn Gmail hay profile.
 Lệnh mở/vào Zalo không nêu profile cũng mặc định là Zalo Web trong Chrome học.
 
 Hiểu ý người dùng thay vì bắt đúng cú pháp: lời nhờ lịch sự, từ đồng nghĩa và câu

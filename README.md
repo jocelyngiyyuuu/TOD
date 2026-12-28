@@ -1,8 +1,16 @@
-# Jarvis
+# TOD
 
-Jarvis là trợ lý AI chạy cục bộ trên Linux, nhận lệnh từ Terminal, giao diện GTK và Discord. Jarvis có thể quản lý file/cửa sổ, nhắc việc, điều khiển YouTube, tóm tắt Zalo/Gmail, báo Gmail mới qua Discord và dùng mô hình Ollama làm AI cục bộ.
+TOD là trợ lý AI chạy cục bộ trên Linux, nhận lệnh từ Terminal, giao diện GTK và Discord. TOD có thể quản lý file/cửa sổ, nhắc việc, điều khiển YouTube, tóm tắt Zalo/Gmail, báo Gmail mới qua Discord và dùng mô hình Ollama làm AI cục bộ.
 
 > **Phạm vi hỗ trợ:** hướng dẫn này dành cho Ubuntu/Linux chạy X11 hoặc XWayland và `systemd --user`.
+
+Tên hiển thị mới là **TOD**. Để tiếp tục dùng cấu hình cũ, tên dịch vụ `jarvis.service`, đường dẫn dữ liệu, hồ sơ Chrome và các biến `JARVIS_*` vẫn được giữ nguyên.
+
+### Nhắc tin Instagram trên Ubuntu
+
+Trong **TOD Tab Bridge**, nhập tên tài khoản và biệt danh tùy chọn rồi chọn **Theo dõi**. Giữ một tab hộp thư Instagram mở và để cuộc trò chuyện hiển thị. Tiện ích đối chiếu tên hiển thị, không xác minh ID tài khoản. Nếu nhiều dòng khớp, tính năng sẽ tạm dừng.
+
+Khi dòng đó chuyển sang chưa đọc, TOD phát chuông trên Ubuntu và nhắc tên chủ tài khoản ở kênh Discord đã cấu hình khoảng 30 giây một lần. Tin nhắn Discord không chứa tên người gửi hay nội dung Instagram. Gửi `tắt chuông ig` để dừng cho lần này. Chuông cũng dừng khi đã đọc hoặc mất dấu cuộc trò chuyện. Chọn **Tắt** trong tiện ích để xóa hai tên đã lưu cục bộ.
 
 ## 1. Kiến trúc vận hành
 
@@ -13,7 +21,7 @@ Jarvis là trợ lý AI chạy cục bộ trên Linux, nhận lệnh từ Termin
 - Chrome YouTube/Zalo/Gmail: profile riêng tại `~/.config/jarvis-chrome`.
 - Chrome DevTools: chỉ mở trên loopback `127.0.0.1:9223`.
 
-Jarvis giữ khóa một tiến trình. Không chạy đồng thời `jarvis.py` trong Terminal và `jarvis.service`.
+TOD giữ khóa một tiến trình. Không chạy đồng thời `jarvis.py` trong Terminal và `jarvis.service`.
 
 ## 2. Yêu cầu hệ thống
 
@@ -52,7 +60,7 @@ lsof -v
   sudo apt install -y python3-gi gir1.2-gtk-4.0 zenity
   ```
 
-- Ollama cho hội thoại/AI cục bộ. Mặc định Jarvis gọi:
+- Ollama cho hội thoại/AI cục bộ. Mặc định TOD gọi:
 
   ```text
   http://127.0.0.1:11434
@@ -65,7 +73,7 @@ lsof -v
   ```
 
   Đây là giá trị mặc định trong mã nguồn. Nếu `.env` đặt `OLLAMA_MODEL` hoặc
-  `OLLAMA_TEXT_MODEL`, Jarvis dùng model được cấu hình ở đó; log khởi động sẽ
+  `OLLAMA_TEXT_MODEL`, TOD dùng model được cấu hình ở đó; log khởi động sẽ
   in tên model thực tế đã nạp.
 
 - VieNeu-TTS cho giọng nói tiếng Việt. Đây là submodule có dependency và môi trường riêng; xem tài liệu trong `tts/VieNeu-TTS` trước khi cài vì yêu cầu CPU/GPU phụ thuộc máy.
@@ -75,7 +83,7 @@ lsof -v
 
 Trang dự án:
 
-<https://github.com/jocelyngiyyuuu/jarvis-assistant>
+<https://github.com/jocelyngiyyuuu/TOD>
 
 ### Cách dễ nhất: dùng Git
 
@@ -103,7 +111,7 @@ Cách này tải đúng nhánh có tính năng YouTube/Zalo và lấy luôn TTS 
      mkdir -p "$HOME/Projects"
      git clone --recurse-submodules \
        --branch agent/jarvis-v1.0.21-tts --single-branch \
-       https://github.com/jocelyngiyyuuu/jarvis-assistant.git \
+       https://github.com/jocelyngiyyuuu/TOD.git \
        "$TARGET"
 
      cd "$TARGET"
@@ -137,13 +145,13 @@ cd "$HOME/Projects/jarvis"
 git status --short
 ```
 
-Nếu đây là một bản Jarvis cũ, hãy backup rồi làm theo mục
+Nếu đây là một bản TOD cũ, hãy backup rồi làm theo mục
 [Backup, cập nhật và rollback](#14-backup-cập-nhật-và-rollback). Nếu không biết
 thư mục đó là gì, dừng tại đây thay vì xóa hoặc ghi đè.
 
 ### Nếu đã clone nhưng thiếu TTS
 
-Chạy trong thư mục Jarvis:
+Chạy trong thư mục TOD:
 
 ```bash
 cd "$HOME/Projects/jarvis"
@@ -162,12 +170,12 @@ bước cài đặt và vận hành phía dưới vì:
 
 Cách tải:
 
-1. Mở trang <https://github.com/jocelyngiyyuuu/jarvis-assistant>.
+1. Mở trang <https://github.com/jocelyngiyyuuu/TOD>.
 2. Bấm danh sách nhánh đang hiện tên `main`.
 3. Chọn nhánh `agent/jarvis-v1.0.21-tts`.
 4. Bấm **Code**, sau đó bấm **Download ZIP**.
 5. Giải nén vào một thư mục mới để xem mã nguồn.
-6. Không kéo hoặc chép nội dung ZIP vào một bản Jarvis đã cài.
+6. Không kéo hoặc chép nội dung ZIP vào một bản TOD đã cài.
 
 Muốn cài, chạy service, dùng YouTube/Zalo hoặc cập nhật về sau, hãy quay lại
 [Cách dễ nhất: dùng Git](#cách-dễ-nhất-dùng-git).
@@ -206,7 +214,7 @@ Tạo file `.env` trong thư mục dự án:
 DISCORD_TOKEN=thay_bang_bot_token
 DISCORD_USER_ID=thay_bang_user_id_duoc_phep
 
-# Khuyến nghị: giới hạn Jarvis vào đúng một channel
+# Khuyến nghị: giới hạn TOD vào đúng một channel
 DISCORD_CHANNEL_ID=thay_bang_channel_id
 DISCORD_VOICE_CHANNEL_ID=thay_bang_voice_channel_id
 DISCORD_VOICE_ENABLED=0
@@ -227,17 +235,17 @@ VOICE_COMMAND_CAPTURE_ENABLED=0
 CLAP_PC_CONTROL_ENABLED=1
 ```
 
-Khi `DISCORD_VOICE_ENABLED=1` và `DISCORD_VOICE_CHANNEL_ID` được cấu hình, Jarvis tự vào kênh thoại và chỉ
+Khi `DISCORD_VOICE_ENABLED=1` và `DISCORD_VOICE_CHANNEL_ID` được cấu hình, TOD tự vào kênh thoại và chỉ
 nhận giọng nói của tài khoản `DISCORD_USER_ID`. Bắt đầu mỗi lệnh bằng từ đánh
-thức `Jarvis`, ví dụ: `Jarvis tình trạng hệ thống`, `Jarvis mở YouTube cá nhân`
-hoặc `Jarvis tóm tắt Gmail`.
+thức `TOD`, ví dụ: `TOD tình trạng hệ thống`, `TOD mở YouTube cá nhân`
+hoặc `TOD tóm tắt Gmail`.
 
 Trong channel chat được cấu hình bởi `DISCORD_CHANNEL_ID`, chủ tài khoản cũng
 có thể bấm nút micro và gửi Discord Voice Message dài tối đa 15 giây. Voice
 Message là một yêu cầu chủ động nên không cần nói từ đánh thức; chỉ cần nói
 thẳng `tình trạng hệ thống`, `mở YouTube cá nhân` hoặc lệnh khác. Kết quả và file
 đính kèm được trả về chính channel chat đó. Lệnh nguy hiểm không chạy ngay;
-Jarvis gửi nút xác nhận chỉ chủ tài khoản dùng được và tự hết hạn sau 60 giây.
+TOD gửi nút xác nhận chỉ chủ tài khoản dùng được và tự hết hạn sau 60 giây.
 Lệnh đọc bí mật hoặc xóa vĩnh viễn vẫn luôn bị từ chối.
 
 Siết quyền file:
@@ -253,7 +261,7 @@ Lưu ý bảo mật:
 - Nếu token từng bị lộ, reset token trong Discord Developer Portal.
 - Bật **Message Content Intent** cho bot Discord.
 - `DISCORD_USER_ID` là allowlist người điều khiển.
-- Cần cấu hình `DISCORD_USER_ID` và `DISCORD_CHANNEL_ID`. Khi cài mới hoặc khi cấu hình quyền bị hỏng, Jarvis khóa điều khiển từ xa và lệnh nguy hiểm. Bật lại từng quyền trong giao diện Ubuntu.
+- Cần cấu hình `DISCORD_USER_ID` và `DISCORD_CHANNEL_ID`. Khi cài mới hoặc khi cấu hình quyền bị hỏng, TOD khóa điều khiển từ xa và lệnh nguy hiểm. Bật lại từng quyền trong giao diện Ubuntu.
 
 ## 6. Chạy thử trong Terminal
 
@@ -267,7 +275,7 @@ cd ~/Projects/jarvis
 
 Gõ `help` để xem lệnh. Nhấn `Ctrl+C` để dừng.
 
-Nếu TTS chưa được cài, Jarvis có thể báo không tìm thấy Python TTS nhưng các tính năng không phụ thuộc giọng nói vẫn có thể chạy.
+Nếu TTS chưa được cài, TOD có thể báo không tìm thấy Python TTS nhưng các tính năng không phụ thuộc giọng nói vẫn có thể chạy.
 
 ### Cài cảm biến vỗ/búng tay và nhận lệnh giọng nói
 
@@ -282,18 +290,18 @@ systemctl --user restart jarvis.service
 Khi log báo `Cảm biến âm thanh đã bật`, hãy:
 
 1. Vỗ tay hai lần, cách nhau khoảng 0,12–0,85 giây; hoặc búng tay một lần.
-2. Chờ Jarvis nói `Jarvis đang nghe` xong.
+2. Chờ TOD nói `TOD đang nghe` xong.
 3. Nói một lệnh tiếng Việt trong tối đa 9 giây, ví dụ `mở YouTube`.
 
-Nếu đổi ý trong lúc Jarvis đang chờ lệnh, vỗ tay hai lần nữa. Jarvis sẽ nói
-`Jarvis đã tắt chế độ nghe` và không thực hiện nội dung vừa thu.
+Nếu đổi ý trong lúc TOD đang chờ lệnh, vỗ tay hai lần nữa. TOD sẽ nói
+`TOD đã tắt chế độ nghe` và không thực hiện nội dung vừa thu.
 
-Trong ứng dụng Jarvis, công tắc `🎙 Giọng nói` ở cuối thanh bên cho phép tạm
+Trong ứng dụng TOD, công tắc `🎙 Giọng nói` ở cuối thanh bên cho phép tạm
 tắt hoặc bật lại cảm biến. Cũng có thể dùng lệnh `tắt giọng nói tạm thời` và
 `bật giọng nói`; việc tạm tắt không làm gián đoạn Discord, Gmail hoặc TTS.
 
-Khi Jarvis thực hiện lệnh `tắt màn hình`, cảm biến được mở tạm thời dù giọng
-nói đang tạm tắt. Vỗ tay hai lần hoặc búng tay một lần sẽ bật màn hình; Jarvis
+Khi TOD thực hiện lệnh `tắt màn hình`, cảm biến được mở tạm thời dù giọng
+nói đang tạm tắt. Vỗ tay hai lần hoặc búng tay một lần sẽ bật màn hình; TOD
 không chuyển cử chỉ đó thành phiên nhận lệnh. Nếu giọng nói vẫn tạm tắt, luồng
 microphone được đóng lại ngay sau khi màn hình sáng.
 
@@ -304,7 +312,7 @@ microphone để chờ cử chỉ âm thanh; công tắc giọng nói vẫn ho�
 
 ### Bật một PC khác bằng Wake-on-LAN
 
-Đặt PC đích nối dây Ethernet cùng mạng với thiết bị chạy Jarvis, bật Wake-on-LAN
+Đặt PC đích nối dây Ethernet cùng mạng với thiết bị chạy TOD, bật Wake-on-LAN
 trong BIOS/hệ điều hành, rồi thêm cấu hình cục bộ vào `.env`:
 
 ```dotenv
@@ -316,7 +324,7 @@ PC_SSH_HOST=192.168.1.100
 ```
 
 Sau khi khởi động lại dịch vụ, dùng `bật PC`, `đánh thức PC` hoặc `wake PC`.
-Jarvis gửi ba magic packet và phản hồi `Đã bật PC`; PC đích vẫn cần cắm điện,
+TOD gửi ba magic packet và phản hồi `Đã bật PC`; PC đích vẫn cần cắm điện,
 nối LAN và giữ nguồn chờ cho card mạng. Dùng `tắt PC` để chạy lệnh Windows
 `shutdown /s /t 0` qua SSH. PC phải bật OpenSSH Server, SSH key phải hoạt động
 không cần mật khẩu và host key phải có sẵn trong `known_hosts`. Tin nhắn
@@ -328,9 +336,9 @@ bằng Win + X → U → U cũng cho Ubuntu ngủ sau khi dịch vụ theo dõi 
 sự kiện tắt Windows, Deskflow ngắt kết nối và SSH đóng. Nhắn `bật` để ESP32
 đánh thức PC và laptop đang ngủ qua LAN. Laptop đã tắt hẳn cần nút nguồn.
 
-Sau khi Ubuntu thức dậy từ chế độ ngủ, kể cả khi nhấn nút nguồn, Jarvis
+Sau khi Ubuntu thức dậy từ chế độ ngủ, kể cả khi nhấn nút nguồn, TOD
 gửi Wake-on-LAN đến PC Windows và báo “🟢 Ubuntu đã bật máy.” trong kênh
-Discord của Jarvis. Thông báo xác nhận Ubuntu đã thức dậy. Khởi động lại
+Discord của TOD. Thông báo xác nhận Ubuntu đã thức dậy. Khởi động lại
 bot hoặc kết nối lại Discord không kích hoạt thao tác này.
 
 Lệnh thoại và hẹn giờ tắt PC
@@ -338,16 +346,16 @@ qua Discord vẫn cần xác nhận.
 
 Có thể hẹn giờ tắt Windows PC bằng `tắt PC sau 30p`, `tắt PC sau 2h15` hoặc
 `tắt PC lúc 23:30`. Dùng `lịch tắt PC` để xem thời điểm đã đặt và
-`hủy lịch tắt PC` để hủy. Jarvis lưu lịch này để khôi phục sau khi dịch vụ
+`hủy lịch tắt PC` để hủy. TOD lưu lịch này để khôi phục sau khi dịch vụ
 khởi động lại, miễn là thời điểm hẹn chưa qua.
 
-Jarvis cũng điều khiển âm lượng output mặc định của Windows qua Core Audio và
+TOD cũng điều khiển âm lượng output mặc định của Windows qua Core Audio và
 SSH, không cần cài NirCmd. Lệnh phải có từ `PC` để không nhầm với âm lượng của
 Ubuntu: `âm lượng PC hiện tại`, `tăng âm lượng PC`, `giảm âm lượng PC 10`,
 `âm lượng PC 50`, `tắt tiếng PC` hoặc `bật tiếng PC`. Các lệnh không có từ
 `PC` vẫn chỉ điều khiển Ubuntu như trước.
 
-Toàn bộ âm thanh được nhận dạng cục bộ bằng Vosk. Jarvis không lưu file thu âm.
+Toàn bộ âm thanh được nhận dạng cục bộ bằng Vosk. TOD không lưu file thu âm.
 Để chọn microphone khác, đặt `VOICE_TRIGGER_SOURCE` trong `.env` bằng tên lấy từ
 `pactl list short sources`. Đặt `VOICE_TRIGGER_ENABLED=0` để tắt cảm biến.
 
@@ -359,7 +367,7 @@ Tạo unit:
 mkdir -p ~/.config/systemd/user
 cat > ~/.config/systemd/user/jarvis.service <<'EOF'
 [Unit]
-Description=Jarvis AI Assistant
+Description=TOD AI Assistant
 After=network-online.target
 
 [Service]
@@ -377,11 +385,11 @@ EOF
 ```
 
 `WorkingDirectory=-...` cho phép `ExecStartPre` chạy ngay cả khi ổ chứa repository
-chưa được mount. Bước này chờ Python xuất hiện trước khi Jarvis khởi động.
+chưa được mount. Bước này chờ Python xuất hiện trước khi TOD khởi động.
 
 Lịch `tắt PC sau ...` được lưu trong `.jarvis_data/pc_shutdown_schedule.sqlite3`.
-Jarvis khôi phục lịch còn ở tương lai sau khi restart. Lịch đã quá hạn trong lúc
-Jarvis không chạy được đánh dấu là bỏ lỡ để tránh tắt PC bất ngờ khi đăng nhập.
+TOD khôi phục lịch còn ở tương lai sau khi restart. Lịch đã quá hạn trong lúc
+TOD không chạy được đánh dấu là bỏ lỡ để tránh tắt PC bất ngờ khi đăng nhập.
 
 Nếu repository nằm ở đường dẫn khác, sửa `WorkingDirectory` và `ExecStart` trước khi khởi động.
 
@@ -416,7 +424,7 @@ cd ~/Projects/jarvis
 bash scripts/install-jarvis-desktop.sh
 ```
 
-Sau đó mở **Jarvis** từ menu ứng dụng. Launcher sẽ dùng `jarvis.service` làm tiến trình nền và kết nối GUI qua Unix socket.
+Sau đó mở **TOD** từ menu ứng dụng. Launcher sẽ dùng `jarvis.service` làm tiến trình nền và kết nối GUI qua Unix socket.
 
 Nếu `.venv` bị thiếu hoặc hỏng:
 
@@ -427,14 +435,14 @@ bash scripts/repair-jarvis-env.sh
 ## 9. Chrome riêng cho YouTube, Zalo và Gmail
 
 Kiểm tra Gmail nền dùng Chrome riêng ở chế độ **ẩn** (`--headless=new`), không
-bật cửa sổ lên. Khi bạn yêu cầu mở một trang, Jarvis dừng đúng tiến trình Chrome
+bật cửa sổ lên. Khi bạn yêu cầu mở một trang, TOD dừng đúng tiến trình Chrome
 ẩn đã xác minh rồi mở Chrome hiển thị bằng cùng profile để dùng lại đăng nhập.
 Hai chế độ không chạy đồng thời trên cùng profile. Khi bạn đóng cửa sổ, lần
 kiểm tra nền tiếp theo có thể chạy Chrome ẩn, không tự bật lại cửa sổ. Nếu Chrome
 hiển thị đang mở, kiểm tra nền dùng tab Gmail có sẵn và không tự đưa nó lên trước.
 
 
-Jarvis tự tạo profile:
+TOD tự tạo profile:
 
 ```text
 ~/.config/jarvis-chrome
@@ -456,7 +464,7 @@ http://127.0.0.1:9223
 Thiết kế này tránh phải bấm **Allow** mỗi lần MCP kết nối và không mở DevTools ra LAN.
 
 DevTools loopback không có cơ chế xác thực riêng: một tiến trình khác chạy dưới
-cùng tài khoản Linux vẫn có thể thử truy cập endpoint khi Chrome Jarvis đang mở.
+cùng tài khoản Linux vẫn có thể thử truy cập endpoint khi Chrome TOD đang mở.
 Không chạy phần mềm không tin cậy dưới cùng tài khoản và luôn khóa phiên desktop
 khi rời máy. Quyền `0700` bảo vệ thư mục profile khỏi tài khoản khác, nhưng không
 thay thế việc kiểm soát các tiến trình của chính tài khoản hiện tại.
@@ -464,14 +472,14 @@ thay thế việc kiểm soát các tiến trình của chính tài khoản hi�
 ### Đăng nhập lần đầu
 
 1. Gửi `mở zalo`, `mở youtube` hoặc `mở gmail`.
-2. Đăng nhập trong đúng cửa sổ Chrome Jarvis vừa mở.
+2. Đăng nhập trong đúng cửa sổ Chrome TOD vừa mở.
 3. Không xóa `~/.config/jarvis-chrome` nếu muốn giữ phiên đăng nhập.
 
 Không tự động click hộp quyền, nhập mật khẩu hoặc vượt qua cơ chế bảo mật của Chrome bằng automation.
 
 ### Kiểm tra bảo mật profile
 
-Trước tiên gửi `mở youtube`, `mở zalo` hoặc `mở gmail` để Chrome Jarvis khởi động, sau đó chạy:
+Trước tiên gửi `mở youtube`, `mở zalo` hoặc `mở gmail` để Chrome TOD khởi động, sau đó chạy:
 
 ```bash
 stat -c '%a %n' ~/.config/jarvis-chrome
@@ -501,17 +509,17 @@ youtube đang phát gì?
 đóng youtube
 ```
 
-Các lệnh YouTube không ghi profile sẽ dùng Chrome Jarvis ngay, không hỏi profile Học/Cá nhân.
+Các lệnh YouTube không ghi profile sẽ dùng Chrome TOD ngay, không hỏi profile Học/Cá nhân.
 
 `youtube đang phát gì?` chỉ đọc metadata và trạng thái video; lệnh này không click, đổi focus, điều hướng, gọi `play()` hoặc `pause()`.
 
 Với Windows PC: `tạm dừng video youtube pc` (hoặc `tắt video ytb pc`)
 và `phát tiếp youtube pc` chạy qua SSH đã cấu hình bằng `PC_SSH_USER` và
 `PC_SSH_HOST`. Tính năng cần Chrome đang chạy với cổng debug 9222 và
-`--user-data-dir` riêng, thuộc đúng tài khoản Windows đó. Jarvis chỉ thao tác khi
+`--user-data-dir` riêng, thuộc đúng tài khoản Windows đó. TOD chỉ thao tác khi
 xác định được duy nhất một tab YouTube có video, rồi kiểm tra trạng thái phát/dừng.
-Nếu không truy cập hoặc xác minh được, Jarvis báo lỗi; không tự khởi động lại
-Chrome hay gửi phím media toàn hệ thống. Cần khởi động lại Jarvis để nạp mã mới.
+Nếu không truy cập hoặc xác minh được, TOD báo lỗi; không tự khởi động lại
+Chrome hay gửi phím media toàn hệ thống. Cần khởi động lại TOD để nạp mã mới.
 
 ### Zalo
 
@@ -524,8 +532,8 @@ hỏi zalo nhóm <tên nhóm> hôm nay về <câu hỏi>
 ```
 
 `tắt zalo`, `đóng zalo` và `thoát zalo` chỉ đóng các tab có URL chính xác của
-Zalo trong Chrome Jarvis; tab YouTube và website khác không bị đóng. Nếu Zalo là
-toàn bộ tab còn lại, Jarvis chuyển tab Zalo cuối cùng về New Tab để giữ Chrome
+Zalo trong Chrome TOD; tab YouTube và website khác không bị đóng. Nếu Zalo là
+toàn bộ tab còn lại, TOD chuyển tab Zalo cuối cùng về New Tab để giữ Chrome
 và phiên đăng nhập.
 
 ### Gmail
@@ -539,55 +547,55 @@ tóm tắt thư rác
 tắt gmail
 ```
 
-Lần đầu, hãy đăng nhập Google trực tiếp trong cửa sổ Chrome Jarvis. Jarvis không
-nhập hoặc lưu mật khẩu. Sau khi tab Gmail đã mở và đăng nhập, Jarvis kiểm tra thư
+Lần đầu, hãy đăng nhập Google trực tiếp trong cửa sổ Chrome TOD. TOD không
+nhập hoặc lưu mật khẩu. Sau khi tab Gmail đã mở và đăng nhập, TOD kiểm tra thư
 chưa đọc khoảng mỗi 2 phút. Lần quét đầu chỉ tạo mốc và không báo hàng loạt thư
 cũ; những thư chưa đọc xuất hiện sau đó sẽ được tóm tắt bằng Ollama local, kèm
 việc cần làm và gửi đến `DISCORD_CHANNEL_ID` (hoặc kênh Discord hợp lệ gần nhất).
-Sau khi bản tóm tắt đã được trả hoặc gửi thành công, Jarvis đánh dấu đúng các thư
+Sau khi bản tóm tắt đã được trả hoặc gửi thành công, TOD đánh dấu đúng các thư
 vừa xử lý là đã đọc để không tóm tắt lại. Lệnh `tóm tắt gmail` mặc định chỉ lấy
 thư chưa đọc; dùng `tóm tắt gmail gần đây` nếu muốn xem cả thư đã đọc.
 
-Jarvis chỉ đọc các dòng đang hiện gồm người gửi, tiêu đề, đoạn xem trước và thời
-gian; không mở nội dung đầy đủ, xóa hoặc di chuyển thư. Với Spam, Jarvis lọc các
+TOD chỉ đọc các dòng đang hiện gồm người gửi, tiêu đề, đoạn xem trước và thời
+gian; không mở nội dung đầy đủ, xóa hoặc di chuyển thư. Với Spam, TOD lọc các
 thư có ý nghĩa như bảo mật, giao dịch, học tập hoặc công việc rồi quay lại Inbox.
 File trạng thái
 `.jarvis_data/gmail_state.json` chỉ lưu tối đa 500 mã thư đã thấy, không lưu tiêu
 đề hoặc nội dung. Bản tóm tắt Gmail không được ghi vào stdout hay lịch sử hội
 thoại local.
 
-### Giao việc cho Codex qua Jarvis
+### Giao việc cho Codex qua TOD
 
-Gửi `mở terminal bật codex để kiểm tra và sửa lỗi Jarvis rồi chạy test` hoặc
-`mở codex để <yêu cầu>`. Jarvis mở Terminal trên Ubuntu và chuyển nguyên nội
+Gửi `mở terminal bật codex để kiểm tra và sửa lỗi TOD rồi chạy test` hoặc
+`mở codex để <yêu cầu>`. TOD mở Terminal trên Ubuntu và chuyển nguyên nội
 dung yêu cầu vào Codex CLI đã đăng nhập. Có hỗ trợ cách gõ `mwor terminal bật
 codex đề ...`. Các lệnh Codex qua Discord chạy ngay, không hỏi xác nhận.
 
-Mặc định Codex làm việc trong thư mục dự án Jarvis; có thể đặt
-`JARVIS_CODEX_WORKDIR` trong `.env` rồi khởi động lại Jarvis để đổi thư mục.
+Mặc định Codex làm việc trong thư mục dự án TOD; có thể đặt
+`JARVIS_CODEX_WORKDIR` trong `.env` rồi khởi động lại TOD để đổi thư mục.
 Codex chạy với `workspace-write` và `--ask-for-approval never`. `mở codex` mở
 phiên không kèm yêu cầu và chụp ảnh màn hình gửi về Discord ngay.
-Jarvis giữ một phiên Codex riêng trong tmux; mở lại sẽ dùng phiên này.
+TOD giữ một phiên Codex riêng trong tmux; mở lại sẽ dùng phiên này.
 
 - `codex: <nội dung>`: nhập nguyên văn và nhấn Enter trong Codex đang chạy.
 - `codex: /model`, `codex: /help`, `codex: /status`: dùng lệnh `/` của Codex đã cài.
 - `xem codex`: đọc nội dung Terminal và gửi kèm ảnh màn hình hiện tại.
 - `codex nhấn lên`, `codex nhấn xuống`, `codex nhấn enter`, `codex nhấn esc`:
   điều khiển menu/xác nhận giống bàn phím. `dừng codex` gửi Escape để ngắt lượt.
-- `tắt codex`: đóng phiên Codex do Jarvis quản lý; không thao tác phiên khác.
+- `tắt codex`: đóng phiên Codex do TOD quản lý; không thao tác phiên khác.
 
 Lệnh mở/nhập/phím/đóng Codex qua Discord chạy ngay, không dùng nút xác nhận.
 Trong Codex, thao tác vượt quyền sandbox sẽ báo lỗi thay vì hỏi cấp quyền.
 Nếu Codex đã thoát,
-Jarvis yêu cầu mở lại thay vì gửi nội dung vào shell. Ảnh `codex-screen-*.png`
-được dọn mỗi 30 phút khi Jarvis chạy, xóa ảnh đã quá 30 phút (thường giữ 30–60
+TOD yêu cầu mở lại thay vì gửi nội dung vào shell. Ảnh `codex-screen-*.png`
+được dọn mỗi 30 phút khi TOD chạy, xóa ảnh đã quá 30 phút (thường giữ 30–60
 phút); không xóa ảnh khác. Lúc mở/chụp Codex cũng dọn ảnh quá hạn. Ảnh đã gửi
 lên Discord vẫn theo lịch sử của Discord. Kết quả sửa file cần xem trong Codex;
-thông báo nhập thành công của Jarvis chỉ xác nhận đã gửi thao tác.
+thông báo nhập thành công của TOD chỉ xác nhận đã gửi thao tác.
 
 ### Cặp lệnh mở và đóng
 
-Khi Jarvis có lệnh mở một cửa sổ hoặc website, hãy dùng `tắt`, `đóng` hoặc
+Khi TOD có lệnh mở một cửa sổ hoặc website, hãy dùng `tắt`, `đóng` hoặc
 `thoát` với cùng tên. Ví dụ:
 
 ```text
@@ -607,36 +615,36 @@ mở zalo                     → tắt zalo
 ```
 
 GitHub không ghi profile sẽ mặc định dùng Profile 1 (học) cho cả mở và đóng;
-bạn vẫn có thể nói rõ `github cá nhân` để dùng profile cá nhân. Jarvis mở GitHub
-trong một app window riêng để `tắt github` chỉ đóng đúng window Jarvis vừa mở,
+bạn vẫn có thể nói rõ `github cá nhân` để dùng profile cá nhân. TOD mở GitHub
+trong một app window riêng để `tắt github` chỉ đóng đúng window TOD vừa mở,
 không đóng cửa sổ GitHub có sẵn của bạn. Các website
-Chrome khác phải nói đúng profile `học` hoặc `cá nhân`; Jarvis không đoán profile
-khi đóng. Jarvis chỉ đóng cửa sổ/tab đã xác định được duy nhất. Terminal và thư
-mục cũng chỉ đóng cửa sổ mà Jarvis vừa mở và theo dõi, không dùng `pkill` để
+Chrome khác phải nói đúng profile `học` hoặc `cá nhân`; TOD không đoán profile
+khi đóng. TOD chỉ đóng cửa sổ/tab đã xác định được duy nhất. Terminal và thư
+mục cũng chỉ đóng cửa sổ mà TOD vừa mở và theo dõi, không dùng `pkill` để
 đóng tất cả cửa sổ cùng loại. Với file manager native Wayland không cung cấp
-window identity cho `wmctrl`, Jarvis sẽ báo không theo dõi được và từ chối lệnh
+window identity cho `wmctrl`, TOD sẽ báo không theo dõi được và từ chối lệnh
 đóng thay vì đoán hoặc đóng nhầm cửa sổ.
 
 `tắt tất cả` đóng mọi cửa sổ ứng dụng GUI và các tab trong đó, kể cả cửa sổ
-người dùng tự mở; Jarvis và Terminal được giữ lại. Jarvis kiểm tra lại cửa sổ,
+người dùng tự mở; TOD và Terminal được giữ lại. TOD kiểm tra lại cửa sổ,
 tiến trình và profile Chrome trước khi đóng. Cửa sổ không xác minh được sẽ được
 báo là chưa đóng. Để theo dõi cả ứng dụng Wayland, cài cầu nối GNOME bằng
 `python3 scripts/install-window-bridge.py`. Lệnh `liệt kê cửa sổ` hiển thị
 cửa sổ đang mở; `tắt cửa sổ <số>` đóng đúng cửa sổ đã liệt kê.
 
-Để Jarvis theo dõi từng tab Chrome do bạn hoặc Jarvis mở, chạy
+Để TOD theo dõi từng tab Chrome do bạn hoặc TOD mở, chạy
 `python3 scripts/install-tab-bridge.py`, sau đó vào `chrome://extensions`, bật
 Developer mode và chọn Load unpacked từ thư mục `packaging/chrome-tab-bridge`.
 Lặp lại trong mỗi Chrome profile muốn theo dõi. Dùng `liệt kê tab`, rồi
-`tắt tab <số>` hoặc `tắt tab <tên>`. Nếu nhiều tab trùng tên, Jarvis yêu cầu
+`tắt tab <số>` hoặc `tắt tab <tên>`. Nếu nhiều tab trùng tên, TOD yêu cầu
 chọn số. Mỗi lệnh đóng kiểm tra lại ID, cửa sổ, URL và tên tab ngay trước khi
 thực hiện.
 
 Nếu chưa bật Tab Bridge trong một profile, `liệt kê tab` chỉ thấy tab Chrome
-Jarvis và các profile đã kết nối; Jarvis sẽ ghi rõ phạm vi này thay vì coi đó
+TOD và các profile đã kết nối; TOD sẽ ghi rõ phạm vi này thay vì coi đó
 là toàn bộ tab Chrome đang mở.
 
-Tóm tắt Zalo chỉ đọc các hội thoại trong phạm vi được yêu cầu. Jarvis trả nội
+Tóm tắt Zalo chỉ đọc các hội thoại trong phạm vi được yêu cầu. TOD trả nội
 dung cho kênh yêu cầu nhưng stdout/systemd journal chỉ ghi trạng thái hoàn thành,
 không ghi nội dung chat hay bản tóm tắt. Dù vậy, không chia sẻ journal hoặc dữ
 liệu runtime nếu chưa kiểm tra nội dung và quyền truy cập.
@@ -650,7 +658,7 @@ sau 10 phút gửi tin nhắn cho Minh với nội dung kiểm tra đơn
 nhắn zalo cho Minh lúc 19:30 ngày 14/08/2026: kiểm tra đơn
 ```
 
-Jarvis lưu lịch nhưng vẫn yêu cầu xác nhận trong Discord trước khi gửi thật. Không dùng người nhận thật khi kiểm thử nếu chưa có sự đồng ý rõ ràng.
+TOD lưu lịch nhưng vẫn yêu cầu xác nhận trong Discord trước khi gửi thật. Không dùng người nhận thật khi kiểm thử nếu chưa có sự đồng ý rõ ràng.
 
 ## 11. Ollama
 
@@ -676,7 +684,7 @@ Khi một yêu cầu chưa khớp lệnh cố định, AI có thể dùng công 
 trạng thái máy, tìm tên file, đọc tài liệu `.md`/`.txt`/`.rst` được phép, tìm
 bộ nhớ và xem lời nhắc đang chờ. Lịch sử hội thoại đưa vào AI được giới hạn theo
 Terminal, ứng dụng GTK hoặc Discord. Tìm bộ nhớ dùng embedding cục bộ; nếu
-Ollama embedding không sẵn sàng, Jarvis tìm theo từ khóa. File bí mật và đường
+Ollama embedding không sẵn sàng, TOD tìm theo từ khóa. File bí mật và đường
 dẫn ngoài home/dự án không được công cụ đọc tài liệu mở.
 
 Đo việc model chọn công cụ với 30 tình huống không gây tác động lên máy
@@ -694,14 +702,14 @@ Trên máy phát triển ngày 09/10/2026, bài đo chọn công cụ ở lượ
 `30/30` với `qwen3-vl:4b-instruct`, `28/30` với `qwen3-vl:4b` và `20/30` với
 `qwen2.5:3b`. Bản Instruct vẫn là Qwen3-VL 4.4B, nhưng không sinh phần thinking
 ẩn nên phản hồi nhanh hơn trên máy này. Đây là số liệu của bộ câu
-hỏi nhỏ, không đo độ đúng của toàn bộ câu trả lời. Với câu hỏi rõ ràng về trạng thái máy hoặc lời nhắc, Jarvis lấy dữ liệu bằng
+hỏi nhỏ, không đo độ đúng của toàn bộ câu trả lời. Với câu hỏi rõ ràng về trạng thái máy hoặc lời nhắc, TOD lấy dữ liệu bằng
 công cụ trước rồi chỉ gọi model để viết câu trả lời. Các yêu cầu dữ liệu khác
-vẫn yêu cầu model gọi công cụ; nếu model bỏ qua, Jarvis nhắc lại một lần và
+vẫn yêu cầu model gọi công cụ; nếu model bỏ qua, TOD nhắc lại một lần và
 không dùng câu trả lời thiếu dữ kiện.
 
 ### Tổng kết Gmail lúc 22:00 hằng ngày
 
-Jarvis tự gửi bản tổng kết Gmail vào kênh Discord đang cấu hình, lúc 22:00 theo
+TOD tự gửi bản tổng kết Gmail vào kênh Discord đang cấu hình, lúc 22:00 theo
 `Asia/Ho_Chi_Minh`. Khoảng tổng kết là **22:00 hôm trước → 22:00 hôm nay** để
 không bỏ sót hai giờ cuối ngày. Lấy cả thư đã đọc/chưa đọc và thư đã lưu trữ;
 không gồm Spam, Thùng rác và thư do bạn gửi.
@@ -722,18 +730,18 @@ tắt tổng kết gmail hằng ngày
 ```
 
 Lịch và tiến độ gửi được lưu riêng trong `.jarvis_data/gmail_digest.sqlite3` với
-quyền truy cập của tài khoản máy. Bản đã gửi xong không tự gửi lại khi Jarvis
+quyền truy cập của tài khoản máy. Bản đã gửi xong không tự gửi lại khi TOD
 khởi động lại; nếu gửi nhiều phần, lần thử sau tiếp tục phần chưa gửi. Một sự cố
 đúng giữa lúc Discord nhận tin và lưu tiến độ vẫn có thể gây lặp phần cuối.
 
-Máy cần bật, Jarvis đang chạy, Gmail đăng nhập và Discord kết nối để gửi đúng
-lịch. Nếu bị gián đoạn, Jarvis thử lại kỳ 22:00 gần nhất khi hoạt động trở lại.
+Máy cần bật, TOD đang chạy, Gmail đăng nhập và Discord kết nối để gửi đúng
+lịch. Nếu bị gián đoạn, TOD thử lại kỳ 22:00 gần nhất khi hoạt động trở lại.
 Bật lịch mới sau 22:00 sẽ bắt đầu từ 22:00 ngày hôm sau.
 
 ### Trò chuyện và yêu cầu tự nhiên
 
 Câu đời thường, lời cảm ơn, lời sửa ý và câu hỏi giả định đi thẳng tới phần trò
-chuyện, không qua bước đoán lệnh. Jarvis dùng tối đa 20 tin gần nhất của đúng
+chuyện, không qua bước đoán lệnh. TOD dùng tối đa 20 tin gần nhất của đúng
 kênh, trong ngân sách 12.000 ký tự; tin dài giữ phần đầu và cuối khi rút gọn.
 Câu hỏi tiếp nối về dữ liệu máy vẫn phải có kết quả công cụ thật. Hội thoại
 thông thường không tự tạo ghi nhớ lâu dài.
@@ -744,7 +752,7 @@ Bạn có thể nói tự nhiên, chẳng hạn:
 Hôm nay mình hơi mệt, chẳng muốn học gì cả.
 Không, ý mình là Python, không phải Java.
 Nói dễ hiểu hơn, lấy ví dụ gần gũi nhé.
-Jarvis ơi, bạn mở YouTube giúp mình với nhé.
+TOD ơi, bạn mở YouTube giúp mình với nhé.
 Bạn tìm tài liệu NWC trong Downloads giúp mình nhé.
 Nhạc hơi to, giảm âm lượng xuống một chút giúp mình.
 Cho mình nghe bài thứ hai nhé.
@@ -775,10 +783,10 @@ vẫn phụ thuộc model, không phải một chứng nhận độ chính xác 
 
 ### Lệnh tiếp nối và quy trình nhiều bước
 
-Jarvis giữ danh sách file/YouTube riêng theo từng kênh trong 5 phút. Sau khi
+TOD giữ danh sách file/YouTube riêng theo từng kênh trong 5 phút. Sau khi
 mở hoặc tìm YouTube, có thể nói `tìm bài về mạng`, `mở cái thứ hai`, rồi
 `tiếp đi` hoặc `đổi sang cái khác`. Nếu danh sách bị thay đổi bởi kênh khác,
-Jarvis yêu cầu tìm lại trước khi mở video. `mở cái đó` chỉ tự mở khi danh sách
+TOD yêu cầu tìm lại trước khi mở video. `mở cái đó` chỉ tự mở khi danh sách
 có đúng một kết quả.
 
 Các quy trình hỗ trợ tối đa 4 bước tìm/mở file hoặc YouTube, ví dụ:
@@ -788,7 +796,7 @@ mở youtube rồi tìm bài về mạng rồi mở cái thứ hai
 tìm tài liệu NWC trong Downloads rồi mở bản mới nhất
 ```
 
-Tìm file theo phạm vi hỗ trợ `Downloads`, `Documents`, `Desktop`. Jarvis quét
+Tìm file theo phạm vi hỗ trợ `Downloads`, `Documents`, `Desktop`. TOD quét
 phạm vi đọc được, giữ tối đa 20 kết quả mới nhất theo thời gian sửa file. Lệnh
 `mở bản mới nhất` kiểm tra lại file còn tồn tại và dùng bộ mở file có xác minh
 cửa sổ. Một bước thất bại sẽ dừng các bước sau; quy trình không hoàn tác những
@@ -800,7 +808,7 @@ giao diện. Yêu cầu Ollama đang chạy có thể còn xử lý đến khi t
 thời gian kết nối. Nút này không hủy một thao tác desktop đã bắt đầu.
 
 Mở video chỉ báo thành công sau khi kiểm tra URL, mã video trong trình phát và
-trạng thái tải trên đúng tab Jarvis quản lý. Nếu chưa kiểm tra được, Jarvis báo
+trạng thái tải trên đúng tab TOD quản lý. Nếu chưa kiểm tra được, TOD báo
 đang chờ xác minh; mở video không đồng nghĩa âm thanh đang phát.
 
 Phần thực thi được tách thành `command_execution.py`, `ai_execution.py`,
@@ -831,9 +839,9 @@ journalctl --user -u jarvis.service -n 120 --no-pager
 
 ## 13. Xử lý lỗi thường gặp
 
-### `Một phiên Jarvis khác đang chạy`
+### `Một phiên TOD khác đang chạy`
 
-Jarvis đã được service hoặc một Terminal khác giữ lock:
+TOD đã được service hoặc một Terminal khác giữ lock:
 
 ```bash
 systemctl --user status jarvis.service --no-pager
@@ -854,7 +862,7 @@ Kiểm tra:
 - `DISCORD_CHANNEL_ID` đúng channel;
 - bot có quyền xem/gửi tin và đã bật Message Content Intent.
 
-### Jarvis vẫn hỏi profile khi mở YouTube
+### TOD vẫn hỏi profile khi mở YouTube
 
 Đảm bảo service đang chạy mã mới nhất:
 
@@ -863,7 +871,7 @@ systemctl --user restart jarvis.service
 journalctl --user -u jarvis.service -n 40 --no-pager
 ```
 
-### Không mở hoặc không focus đúng Chrome Jarvis
+### Không mở hoặc không focus đúng Chrome TOD
 
 ```bash
 command -v google-chrome wmctrl xprop lsof
@@ -871,7 +879,7 @@ lsof -nP -iTCP:9223 -sTCP:LISTEN
 wmctrl -lx | grep -i chrome
 ```
 
-Jarvis chỉ báo mở thành công khi xác minh được đúng PID Chrome sở hữu DevTools và đúng cửa sổ YouTube/Zalo. Nếu không xác định chắc chắn, Jarvis sẽ báo thất bại thay vì focus nhầm Chrome cá nhân.
+TOD chỉ báo mở thành công khi xác minh được đúng PID Chrome sở hữu DevTools và đúng cửa sổ YouTube/Zalo. Nếu không xác định chắc chắn, TOD sẽ báo thất bại thay vì focus nhầm Chrome cá nhân.
 
 ### Port `9223` bị chiếm
 
@@ -879,11 +887,11 @@ Jarvis chỉ báo mở thành công khi xác minh được đúng PID Chrome s�
 lsof -nP -iTCP:9223 -sTCP:LISTEN
 ```
 
-Không kill tiến trình khi chưa xác định chủ sở hữu. Đóng Chrome automation cũ hoặc restart Jarvis/Chrome Jarvis sau khi đã bảo toàn phiên cần thiết.
+Không kill tiến trình khi chưa xác định chủ sở hữu. Đóng Chrome automation cũ hoặc restart TOD/Chrome TOD sau khi đã bảo toàn phiên cần thiết.
 
 ### Tóm tắt Zalo không có nội dung
 
-- Đảm bảo đã đăng nhập trong profile Chrome Jarvis.
+- Đảm bảo đã đăng nhập trong profile Chrome TOD.
 - Kiểm tra Zalo có nhãn **Công việc**.
 - Chạy `mở zalo`, chờ giao diện tải, rồi thử lại.
 - Không xóa profile nếu chưa backup phiên đăng nhập.
@@ -964,20 +972,23 @@ Không commit các dữ liệu sau:
 
 ### Hẹn mở máy bằng Discord
 
+Gửi `bật pc` trên Discord để ESP32 gửi Wake-on-LAN cho Windows và Ubuntu
+đang ngủ sâu. Lệnh này giữ nguyên quạt, máy lạnh và các lịch đã đặt.
+
 Lệnh `bật` hoặc sự kiện iPhone `home` đánh thức hai máy qua Wake-on-LAN,
 bật máy lạnh Turbo ở nhiệt độ đã lưu và bật quạt mức 3 kèm đảo gió. Sau 15 phút
 ESP32 chỉ tắt quạt. Bộ đếm chạy trên bo kể cả khi mất Wi-Fi và mất khi
 bo khởi động lại. Gửi lại `bật` để tính lại 15 phút. Gửi `bật quạt` hoặc
 `mở quạt` để chạy liên tục. `quay quạt` giữ nguyên bộ đếm.
 Lịch bật PC và nút vật lý chỉ đánh thức máy. Xem [cách đặt lịch riêng cho quạt và máy lạnh](esp32/ir_bridge/MAINTENANCE.md) và [cài đặt iPhone](esp32/ir_bridge/IPHONE.md).
-Lệnh `tắt` hoặc `away` tắt ngay quạt và máy lạnh, hủy hẹn giờ quạt và để Jarvis trên Ubuntu xử lý `tắt pc`
+Lệnh `tắt` hoặc `away` tắt ngay quạt và máy lạnh, hủy hẹn giờ quạt và để TOD trên Ubuntu xử lý `tắt pc`
 (tắt Windows rồi cho Ubuntu ngủ sâu). Hai phần chạy độc lập. Ubuntu cần
 đang thức và cho phép điều khiển nguồn qua Discord. Lệnh `tắt pc` không
 tác động đến quạt hay máy lạnh, còn `tắt quạt` không tác động đến hai máy.
 
 Lệnh Discord `bật quạt`, `mở quạt`, `quay quạt` (đổi chế độ đảo gió) và `tắt quạt` dùng ESP32 phát IR trực tiếp,
 không cần MQTT. Xem [sơ đồ một LED và cách chuyển từ USB sang Discord](esp32/ir_bridge/MAINTENANCE.md#quạt-inverteck-qua-discord)
-trước khi bật tính năng. Khóa Jarvis trên Ubuntu không khóa ESP32.
+trước khi bật tính năng. Khóa TOD trên Ubuntu không khóa ESP32.
 
 ESP32 nhận lệnh của chủ tài khoản trong kênh điều khiển, kể cả khi Ubuntu đang
 ngủ S3. Cấp nguồn riêng cho ESP32 và giữ kết nối Wi-Fi cùng mạng LAN với hai
@@ -992,15 +1003,15 @@ máy. Chờ tin xác nhận của ESP32 trước khi cho laptop ngủ.
 Một lịch dùng một lần, tính theo giờ Việt Nam. Giờ đã qua được đặt cho ngày
 mai. Lịch mới thay lịch cũ. Lịch lưu trong NVS; sau khi mất điện, ESP32 cần
 đồng bộ giờ trước khi chạy. Khi đến giờ ESP32 phát Wake-on-LAN và gửi thông
-báo qua Discord nếu có báo thức. Jarvis kiểm tra lại các tin gần nhất khi kết
+báo qua Discord nếu có báo thức. TOD kiểm tra lại các tin gần nhất khi kết
 nối, chỉ nhận thông báo từ chính bot trong kênh đã đặt trong tối đa ba phút.
-Báo thức cần Discord, Jarvis và phiên Ubuntu đang đăng nhập. Nếu trình phát
-YouTube lỗi, Jarvis dùng chuông cục bộ. Tắt hẳn Ubuntu sẽ không nhận được
+Báo thức cần Discord, TOD và phiên Ubuntu đang đăng nhập. Nếu trình phát
+YouTube lỗi, TOD dùng chuông cục bộ. Tắt hẳn Ubuntu sẽ không nhận được
 Wake-on-LAN trên laptop này.
 
 Khi báo thức đang phát, mở khóa Ubuntu sẽ dừng cả video và chuông dự phòng,
 rồi khôi phục âm lượng đã lưu. Nếu Discord kết nối chậm và gửi báo thức sau
-khi bạn đã mở khóa, Jarvis bỏ qua báo thức đã đến giờ đó. Bạn vẫn có thể nhắn
+khi bạn đã mở khóa, TOD bỏ qua báo thức đã đến giờ đó. Bạn vẫn có thể nhắn
 `tắt báo thức` khi màn hình đang khóa.
 
 ### Tài liệu đầu ngày trên Windows
@@ -1010,17 +1021,17 @@ tài khoản đã đăng nhập, trễ 8 giây. Tệp `%LOCALAPPDATA%\Jarvis\Dai
 lưu ngày Windows nhận lệnh mở. Đăng nhập lại trong ngày sẽ bỏ qua. Lịch tự chạy
 trên Windows ngay cả khi Ubuntu tắt. Cần đăng nhập Google để xem tài liệu riêng.
 
-Trong Jarvis → Nguồn & lịch hoặc Discord, dùng `mở tài liệu PC` để mở ngay qua
+Trong TOD → Nguồn & lịch hoặc Discord, dùng `mở tài liệu PC` để mở ngay qua
 tác vụ `Jarvis-DailyDoc-Open`, kể cả khi lịch tắt. Lệnh này cũng ghi nhận ngày
 đã mở. Dùng `lịch mở tài liệu PC`, `bật lịch mở tài liệu PC`, `tắt lịch mở tài liệu PC`
 để kiểm tra hoặc thay đổi lịch. Lệnh từ Ubuntu cần Windows đang kết nối SSH.
 
 ### Deskflow sau khi Ubuntu thức dậy
 
-Jarvis ghi nhận phiên Deskflow Flatpak khi Ubuntu vừa thức. Sau khi mở khóa,
-Jarvis khởi động lại phiên đó một lần để làm mới kết nối chia sẻ clipboard.
+TOD ghi nhận phiên Deskflow Flatpak khi Ubuntu vừa thức. Sau khi mở khóa,
+TOD khởi động lại phiên đó một lần để làm mới kết nối chia sẻ clipboard.
 Chuột và bàn phím dùng chung có thể ngắt vài giây. Nếu Deskflow đã tắt hoặc
-bạn đã mở phiên mới trong lúc chờ, Jarvis giữ nguyên trạng thái đó.
+bạn đã mở phiên mới trong lúc chờ, TOD giữ nguyên trạng thái đó.
 
 ### Cấu hình riêng trên từng máy
 
@@ -1033,7 +1044,7 @@ bạn đã mở phiên mới trong lúc chờ, Jarvis giữ nguyên trạng thá
 - `OLLAMA_KEEP_ALIVE=2m` và `OLLAMA_VISION_KEEP_ALIVE=2m` cho phép Ollama giải
   phóng mô hình sau hai phút không nhận yêu cầu AI. Kiểm tra bằng `ollama ps`.
 - Trong cửa sổ trò chuyện, chọn **Thu gọn** hoặc **Mở rộng** cạnh **Có gì mới?**.
-  Jarvis ghi nhớ lựa chọn khi mở lại giao diện.
+  TOD ghi nhớ lựa chọn khi mở lại giao diện.
 - Hai mẫu trong `packaging/jarvis-pc-power.service` và
   `packaging/jarvis-pc-follow-poweroff.sudoers` cần thay `@USER@` bằng tên
   tài khoản Ubuntu trước khi cài. Kiểm tra đường dẫn ổ Projects trên máy.

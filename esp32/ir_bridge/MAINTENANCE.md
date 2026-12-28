@@ -1,4 +1,4 @@
-# Bảo trì Jarvis ESP32-S3
+# Bảo trì TOD ESP32-S3
 
 Bản dùng hằng ngày tắt micro, truyền âm thanh, vỗ tay và học mã hồng ngoại.
 Thiết bị vẫn có thể phát hồng ngoại, nhận lệnh Discord và gửi Wake-on-LAN.
@@ -44,12 +44,15 @@ thứ tự theo mặt phẳng vỏ TO-92. Mỗi nút nối dùng một dãy ti�
   Quan sát tốc độ và đảo gió trước khi cố định. Mã tốc độ và đảo gió là nút
   chuyển trạng thái. Nếu dùng remote xen kẽ, hãy tắt quạt rồi bật lại.
 
-Sau khi nạp và kiểm tra Wi-Fi, thử Discord khi Jarvis trên Ubuntu đã dừng.
+Sau khi nạp và kiểm tra Wi-Fi, thử Discord khi TOD trên Ubuntu đã dừng.
 Chỉ sau khi xác nhận quạt hoạt động, đặt `ESP32_DISCORD_FAN_ENABLED=1` trong
-môi trường Jarvis rồi chạy `systemctl --user restart jarvis.service` để tránh
+môi trường TOD rồi chạy `systemctl --user restart jarvis.service` để tránh
 phát trùng qua USB. Cờ này chỉ điều khiển việc nhường lệnh trên Ubuntu.
 ESP32 tự nhận lệnh trực tiếp kể cả khi khóa Discord trên Ubuntu. Khi quay
 lại firmware cũ, bỏ cờ và khởi động lại dịch vụ.
+
+Gửi `bật pc` trên Discord để ESP32 gửi Wake-on-LAN cho Windows và Ubuntu
+đang ngủ sâu. Lệnh này giữ nguyên quạt, máy lạnh và các lịch đã đặt.
 
 Lệnh `bật` hoặc sự kiện iPhone `home` đánh thức hai máy qua Wake-on-LAN,
 bật máy lạnh Turbo ở nhiệt độ đã lưu và bật quạt mức 3 kèm đảo gió. Sau 15 phút
@@ -66,7 +69,7 @@ Với `home`, `bật`, `away` và `tắt`, ESP32 phát lại đúng gói máy l�
 Lệnh IR máy lạnh mới hủy lần phát lại. Không lặp tín hiệu quạt hay Wake-on-LAN.
 Đây là phát dự phòng vì ESP32 không nhận được xác nhận từ máy lạnh.
 Lệnh hẹn giờ PC và nút vật lý chỉ đánh thức máy.
-Lệnh `tắt` hoặc `away` tắt ngay quạt và máy lạnh, hủy hẹn giờ quạt và để Jarvis trên Ubuntu xử lý `tắt pc`
+Lệnh `tắt` hoặc `away` tắt ngay quạt và máy lạnh, hủy hẹn giờ quạt và để TOD trên Ubuntu xử lý `tắt pc`
 (tắt Windows rồi cho Ubuntu ngủ sâu). Hai phần chạy độc lập. Ubuntu cần
 đang thức và cho phép điều khiển nguồn qua Discord. Lệnh `tắt pc` không
 tác động đến quạt hay máy lạnh, còn `tắt quạt` không tác động đến hai máy.
@@ -98,7 +101,7 @@ Xác nhận phát IR không cho biết máy lạnh có nhận được lệnh ha
 Cần thử đúng máy và hướng LED vào mắt nhận. Lịch đánh thức máy tính không điều khiển máy lạnh.
 
 Sau khi nạp bản có hỗ trợ máy lạnh, đặt `ESP32_DISCORD_AC_ENABLED=1`
-trong dịch vụ Jarvis để nhường hai lệnh Discord này cho ESP32.
+trong dịch vụ TOD để nhường hai lệnh Discord này cho ESP32.
 Nếu hạ phiên bản firmware, bỏ cờ rồi khởi động lại dịch vụ.
 
 ## Chỉnh nhiệt độ qua Discord

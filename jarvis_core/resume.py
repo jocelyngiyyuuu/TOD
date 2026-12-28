@@ -22,7 +22,7 @@ async def wake_windows(send_wol):
             continue
         except ValueError:
             break
-    print(f"Jarvis: resume sent {sent} Windows WOL packets.", flush=True)
+    print(f"TOD: resume sent {sent} Windows WOL packets.", flush=True)
 
 
 async def notify_resume(get_channel):
@@ -34,10 +34,10 @@ async def notify_resume(get_channel):
             if channel is None:
                 continue
             await channel.send("🟢 Ubuntu đã bật máy.")
-            print("Jarvis: Discord resume notice sent.", flush=True)
+            print("TOD: Discord resume notice sent.", flush=True)
             return
         except Exception as error:
-            print("Jarvis: resume notice failed", type(error).__name__, flush=True)
+            print("TOD: resume notice failed", type(error).__name__, flush=True)
 
 
 async def after_resume(send_wol, get_channel):
@@ -56,7 +56,7 @@ async def consume_events(stream, send_wol, get_channel):
                     continue
                 sleeping = False
                 record_resume()
-                print("Jarvis: Ubuntu resumed.", flush=True)
+                print("TOD: Ubuntu resumed.", flush=True)
                 active = asyncio.create_task(after_resume(send_wol, get_channel))
                 continue
             else:
@@ -83,7 +83,7 @@ async def watch_resume(send_wol, get_channel):
             )
             await consume_events(process.stdout, send_wol, get_channel)
         except OSError as error:
-            print("Jarvis: resume monitor failed", type(error).__name__, flush=True)
+            print("TOD: resume monitor failed", type(error).__name__, flush=True)
         finally:
             if process is not None and process.returncode is None:
                 try:

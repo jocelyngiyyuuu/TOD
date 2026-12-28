@@ -4,6 +4,7 @@ import os
 import hashlib
 import heapq
 import shutil
+import struct
 import subprocess
 import time
 from pathlib import Path
@@ -78,7 +79,77 @@ class SmartFileManager:
         matches.sort(key=lambda item: (-item["score"], -item["modified"], str(item["path"])))
         return matches[:max(1, min(int(limit), 100))]
 
-    def recent(self, limit=10, item_type="file"):
+    def _small_recent(self, limit, item_type):
+        # Keep the first scan for flat directories, avoiding worker startup.
+        if len(self.roots) != 1:
+            return None
+        dirs, files = [], []
+        try:
+            with os.scandir(self.roots[0]) as entries:
+                for i, entry in enumerate(entries):
+                    if i >= 511:
+                        return None
+                    if entry.is_dir():
+                        if entry.name in self.skip_names:
+                            continue
+                        if not entry.is_symlink():
+                            return None
+                        dirs.append(entry)
+                    else:
+                        files.append(entry)
+        except OSError:
+            return None
+        # os.walk yields directory entries before files, even for timestamp ties.
+        rows = []
+        for kind, group in (("folder", dirs), ("file", files)):
+            if item_type not in ("any", kind):
+                continue
+            for entry in group:
+                try:
+                    rows.append((entry.stat().st_mtime, entry.path, kind))
+                except OSError:
+                    continue
+        rows.sort(key=lambda row: row[0], reverse=True)
+        return [{"path": Path(path), "type": kind, "modified": modified}
+                for modified, path, kind in rows[:limit]]
+
+    def _recent_native(self, limit, item_type):
+        binary = Path(__file__).resolve().parents[1] / "rust/target/release/tod-recent"
+        # NUL-separated byte paths on stdin keep spaces, newlines and non-UTF8 names intact.
+        skips = [os.fsencode(name) for name in self.skip_names]
+        roots = [os.fsencode(root) for root in self.roots]
+        if any(not value or b"\0" in value for value in skips + roots):
+            raise ValueError("Invalid path in native scan")
+        fields = skips + [b""] + roots
+        raw = subprocess.check_output(
+            [binary, item_type, str(limit)], input=b"\0".join(fields),
+            timeout=60, stderr=subprocess.DEVNULL,
+        )
+        rows = []
+        pos = 0
+        while pos < len(raw):
+            folder, modified = struct.unpack_from("<Bd", raw, pos)
+            pos += 9
+            end = raw.index(b"\0", pos)
+            rows.append({"path": Path(os.fsdecode(raw[pos:end])),
+                         "type": "folder" if folder else "file", "modified": modified})
+            pos = end + 1
+        return rows
+
+    def recent(self, limit=10, item_type="file", *, native=None):
+        if native is True or (native is None and os.getenv("TOD_RUST_RECENT", "1") == "1"):
+            if item_type not in ("file", "folder", "any"):
+                return []
+            count = max(1, min(int(limit), 100))
+            if native is None:
+                small = self._small_recent(count, item_type)
+                if small is not None:
+                    return small
+            try:
+                return self._recent_native(count, item_type)
+            except (OSError, subprocess.SubprocessError, ValueError, struct.error):
+                if native is True:
+                    raise
         results = []
         for path, kind in self._walk():
             if item_type != "any" and kind != item_type:

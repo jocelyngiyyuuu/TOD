@@ -57,27 +57,33 @@ class SmartFileManager:
         terms = normalize_text(query).split()
         if not terms:
             return []
-        matches = []
+        query_text = " ".join(terms)
         now = time.time()
-        for path, kind in self._walk():
-            if item_type != "any" and kind != item_type:
-                continue
-            name = normalize_text(path.name)
-            full = normalize_text(path)
-            if not all(term in full for term in terms):
-                continue
-            try:
-                stat = path.stat()
-            except OSError:
-                continue
-            exact = int(name == " ".join(terms))
-            prefix = int(name.startswith(" ".join(terms)))
-            name_hits = sum(term in name for term in terms)
-            age_days = max(0.0, (now - stat.st_mtime) / 86400)
-            score = exact * 100 + prefix * 40 + name_hits * 10 + 10 / (1 + age_days)
-            matches.append({"path": path, "type": kind, "score": score, "modified": stat.st_mtime})
-        matches.sort(key=lambda item: (-item["score"], -item["modified"], str(item["path"])))
-        return matches[:max(1, min(int(limit), 100))]
+
+        def candidates():
+            for path, kind in self._walk():
+                if item_type != "any" and kind != item_type:
+                    continue
+                full = normalize_text(path)
+                if not all(term in full for term in terms):
+                    continue
+                try:
+                    stat = path.stat()
+                except OSError:
+                    continue
+                name = normalize_text(path.name)
+                exact = int(name == query_text)
+                prefix = int(name.startswith(query_text))
+                name_hits = sum(term in name for term in terms)
+                age_days = max(0.0, (now - stat.st_mtime) / 86400)
+                score = exact * 100 + prefix * 40 + name_hits * 10 + 10 / (1 + age_days)
+                yield {"path": path, "type": kind, "score": score, "modified": stat.st_mtime}
+
+        # Same stable ordering as a full sort, with memory bounded by the result limit.
+        return heapq.nsmallest(
+            max(1, min(int(limit), 100)), candidates(),
+            key=lambda item: (-item["score"], -item["modified"], str(item["path"])),
+        )
 
     def _small_recent(self, limit, item_type):
         # Keep the first scan for flat directories, avoiding worker startup.
